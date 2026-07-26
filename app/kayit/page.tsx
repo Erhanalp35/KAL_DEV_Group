@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import AuthShell from "@/components/auth/AuthShell";
 import RegisterForm from "@/components/auth/RegisterForm";
 import { getCurrentUser } from "@/lib/auth/current-user";
+import { isGoogleAuthConfigured } from "@/lib/auth/google-auth";
 
 export const metadata: Metadata = {
   title: "Kayıt Ol | KAL DEV",
@@ -26,7 +27,7 @@ export default async function RegisterPage() {
       title="KAL DEV hesabını oluştur."
       description="Projelerini paylaş, doğru ekibi bul ve üretimini görünür kıl."
     >
-      <RegisterForm />
+      <RegisterForm googleEnabled={isGoogleAuthConfigured()} />
     </AuthShell>
   );
 }

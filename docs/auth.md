@@ -14,6 +14,10 @@ anahtarları kaynak koduna eklemeyin.
   kullanılır.
 - `AUTH_SECRET`: JWT imzalama ve IP adresi HMAC hashleme anahtarıdır.
 - `AUTH_URL`: Yerel geliştirmede `http://localhost:3000` olmalıdır.
+- `AUTH_GOOGLE_ID`: Google Cloud web istemcisinin istemci kimliğidir.
+- `AUTH_GOOGLE_SECRET`: Google Cloud web istemcisinin gizli anahtarıdır.
+- `RESEND_API_KEY`: Production doğrulama e-postalarını gönderen Resend anahtarıdır.
+- `EMAIL_FROM`: Resend üzerinde doğrulanmış alan adından gönderici adresidir.
 - `TRUSTED_PROXY_PROVIDER`: Doğrudan Vercel veya Cloudflare arkasında
   çalışıyorsanız sırasıyla `vercel` ya da `cloudflare`; diğer durumlarda
   `none` olmalıdır.
@@ -74,10 +78,50 @@ benzersiz bir KAL kodu atanır. Kod çakışırsa işlem yeni kodla tekrar edili
 
 ## Oturum yöntemi
 
-Credentials provider ile JWT session kullanılır. Başarılı girişte JWT yalnızca
+Credentials ve Google sağlayıcılarıyla JWT session kullanılır. Başarılı girişte JWT yalnızca
 kullanıcı kimliği, kullanıcı adı ve KAL kodunu taşır. `passwordHash` hiçbir
 zaman token, session veya API response içine eklenmez. Auth.js'in CSRF, imzalı
 cookie ve production secure-cookie varsayılanları değiştirilmemiştir.
+
+## Google ile giriş
+
+Google Cloud Console içinde OAuth izin ekranını hazırlayın ve uygulama türü
+olarak `Web application` istemcisi oluşturun.
+
+Yerel geliştirme için:
+
+- Yetkili JavaScript kaynağı: `http://localhost:3000`
+- Yetkili yönlendirme URI'si:
+  `http://localhost:3000/api/auth/callback/google`
+
+Production için aynı değerleri gerçek HTTPS alan adıyla ekleyin:
+
+- Yetkili JavaScript kaynağı: `https://alanadiniz.com`
+- Yetkili yönlendirme URI'si:
+  `https://alanadiniz.com/api/auth/callback/google`
+
+Google Cloud tarafından verilen değerleri `.env.local` ve Coolify ortam
+değişkenlerine `AUTH_GOOGLE_ID` ile `AUTH_GOOGLE_SECRET` adıyla ekleyin. Google
+e-postası doğrulanmamış hesaplar kabul edilmez. Doğrulanmış e-posta mevcut bir
+KAL DEV hesabıyla eşleşiyorsa Google kimliği güvenli biçimde o hesaba bağlanır.
+
+## E-posta doğrulaması
+
+E-posta/şifre ile kayıt sırasında sistem 24 saat geçerli, tek kullanımlık bir
+doğrulama bağlantısı üretir. Token veritabanında düz metin değil SHA-256 özeti
+olarak tutulur. Bağlantı açılmadan Credentials girişi kabul edilmez.
+
+Production gönderimi için:
+
+1. Resend hesabı oluşturun.
+2. Production alan adınızı Resend `Domains` bölümünde ekleyin.
+3. Resend'in verdiği DNS kayıtlarını alan adınızın DNS yönetimine ekleyip alan
+   adını doğrulayın.
+4. Resend API anahtarını `RESEND_API_KEY` olarak Coolify'a ekleyin.
+5. Doğrulanmış alan adındaki göndericiyi örneğin
+   `KAL DEV <hesap@alanadiniz.com>` biçiminde `EMAIL_FROM` olarak ekleyin.
+6. `APP_URL` ve `AUTH_URL` değerlerini production HTTPS adresine ayarlayın.
+7. Coolify uygulamasını yeniden dağıtın ve gerçek bir kayıtla teslimatı sınayın.
 
 ## IP başına hesap sınırı
 
@@ -99,4 +143,6 @@ başlığını silip yeniden yazıyorsa `TRUST_PROXY_HEADERS=true` kullanabilirs
 - Giriş hataları kullanıcının var olup olmadığını açıklamaz.
 - Şifreler, bağlantı adresleri ve secret değerleri loglanmaz.
 - Kayıt limiti transaction içinde tekrar kontrol edilir.
-- Google/Discord ve şifre sıfırlama henüz yalnızca pasif arayüzdür.
+- Google girişi yalnızca gerekli ortam değişkenleri tanımlandığında etkinleşir.
+- Discord girişi projeden kaldırılmıştır.
+- Şifre sıfırlama henüz uygulanmamıştır.

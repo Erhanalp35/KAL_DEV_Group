@@ -6,11 +6,18 @@ import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { ArrowRight, LoaderCircle, LockKeyhole } from "lucide-react";
 import AuthField from "./AuthField";
+import GoogleSignInButton from "./GoogleSignInButton";
 import { signInSchema } from "@/lib/validation/auth";
 
 const REMEMBERED_EMAIL_KEY = "kaldev-remembered-email";
 
-export default function LoginForm() {
+export default function LoginForm({
+  googleEnabled,
+  verificationStatus,
+}: {
+  googleEnabled: boolean;
+  verificationStatus?: "basarili" | "gecersiz" | "suresi-doldu";
+}) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -79,6 +86,33 @@ export default function LoginForm() {
 
   return (
     <>
+      <GoogleSignInButton enabled={googleEnabled} />
+
+      <div className="my-5 flex items-center gap-3">
+        <span className="h-px flex-1 bg-[var(--kal-border)]" />
+        <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--kal-muted)]">
+          veya e-posta ile
+        </span>
+        <span className="h-px flex-1 bg-[var(--kal-border)]" />
+      </div>
+
+      {verificationStatus ? (
+        <p
+          role="status"
+          className={`mb-4 rounded-xl border px-3 py-2.5 text-xs ${
+            verificationStatus === "basarili"
+              ? "border-emerald-400/20 bg-emerald-500/[0.08] text-emerald-300"
+              : "border-rose-400/20 bg-rose-500/[0.08] text-rose-300"
+          }`}
+        >
+          {verificationStatus === "basarili"
+            ? "E-posta adresin doğrulandı. Şimdi giriş yapabilirsin."
+            : verificationStatus === "suresi-doldu"
+              ? "Doğrulama bağlantısının süresi dolmuş veya bağlantı daha önce kullanılmış."
+              : "E-posta doğrulama bağlantısı geçersiz."}
+        </p>
+      ) : null}
+
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <AuthField
           id="login-email"
@@ -152,27 +186,6 @@ export default function LoginForm() {
           )}
         </button>
       </form>
-
-      <div className="my-5 flex items-center gap-3">
-        <span className="h-px flex-1 bg-[var(--kal-border)]" />
-        <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--kal-muted)]">
-          Yakında
-        </span>
-        <span className="h-px flex-1 bg-[var(--kal-border)]" />
-      </div>
-
-      <div className="grid grid-cols-2 gap-2.5">
-        {["Google", "Discord"].map((provider) => (
-          <button
-            key={provider}
-            type="button"
-            disabled
-            className="h-11 rounded-[14px] border border-[var(--kal-border)] bg-[var(--kal-control)] text-xs font-semibold text-[var(--kal-muted)] opacity-65"
-          >
-            {provider}
-          </button>
-        ))}
-      </div>
 
       <p className="mt-6 text-center text-sm text-[var(--kal-muted)]">
         Hesabın yok mu?{" "}

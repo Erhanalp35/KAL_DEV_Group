@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, LoaderCircle, UserPlus } from "lucide-react";
 import AuthField from "./AuthField";
+import GoogleSignInButton from "./GoogleSignInButton";
 import { registerFormSchema } from "@/lib/validation/auth";
 
 type FieldErrors = Partial<
@@ -13,7 +14,11 @@ type FieldErrors = Partial<
   >
 >;
 
-export default function RegisterForm() {
+export default function RegisterForm({
+  googleEnabled,
+}: {
+  googleEnabled: boolean;
+}) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [verificationUrl, setVerificationUrl] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
@@ -91,6 +96,16 @@ export default function RegisterForm() {
 
   return (
     <>
+      <GoogleSignInButton enabled={googleEnabled} />
+
+      <div className="my-5 flex items-center gap-3">
+        <span className="h-px flex-1 bg-[var(--kal-border)]" />
+        <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--kal-muted)]">
+          veya e-posta ile
+        </span>
+        <span className="h-px flex-1 bg-[var(--kal-border)]" />
+      </div>
+
       {successMessage ? (
         <div className="rounded-[16px] border border-emerald-400/20 bg-emerald-500/[0.08] p-4 text-sm text-emerald-100">
           <div className="flex items-start gap-2.5">

@@ -10,8 +10,8 @@
 | Güncel aşama | Aşama 6 — Canlı sesli oda deneyimi ve moderasyon |
 | Durum | Devam Ediyor |
 | Sıradaki işlem | WebRTC ses aktarımını iki gerçek kullanıcıyla doğrulamak; ardından TURN/LiveKit ölçekleme kararını uygulamak |
-| Son güncelleme | 26 Temmuz 2026 |
-| Son kalite kapısı | 27 Temmuz 2026: WebRTC sinyalleşme migration’ı, ESLint, TypeScript ve production build başarılı |
+| Son güncelleme | 27 Temmuz 2026 |
+| Son kalite kapısı | 27 Temmuz 2026: Google OAuth, e-posta doğrulama görünümü, ESLint, TypeScript ve production build başarılı |
 
 ## Durum anahtarı
 
@@ -411,3 +411,29 @@ Teknik not:
 - Bu katman küçük ve orta ölçekli odalarda doğrudan eşler arası bağlantı kurar.
   Kurumsal ölçek, TURN garantisi ve çok katılımcılı medya optimizasyonu için
   yol haritasındaki LiveKit geçişi korunmaktadır.
+
+## 27 Temmuz 2026 — Google ile giriş ve e-posta doğrulama hazırlığı
+
+Durum: **Kod tamamlandı; Google ve Resend anahtarları bekleniyor**
+
+- [x] Auth.js Google sağlayıcısı koşullu ortam yapılandırmasıyla eklendi.
+- [x] Google'ın doğrulanmış e-postası mevcut KAL DEV hesabıyla güvenli biçimde
+  eşleştiriliyor.
+- [x] Yeni Google kullanıcılarına benzersiz kullanıcı adı, KD kodu ve kullanılamayan
+  rastgele parola özeti atanıyor.
+- [x] Askıya alınmış veya silinmiş hesapların Google ile giriş yapması engellendi.
+- [x] Giriş ve kayıt ekranlarına ortak “Google ile devam et” düğmesi eklendi.
+- [x] Discord giriş düğmesi ve pasif Discord arayüzü kaldırıldı.
+- [x] Google anahtarları eksikken düğme açıklayıcı, güvenli ve devre dışı durumda.
+- [x] E-posta doğrulama sonucunun giriş ekranında Türkçe başarı/hata mesajıyla
+  gösterilmesi sağlandı.
+- [x] Google Cloud, Resend ve Coolify ortam değişkenleri belgeleri güncellendi.
+- [x] ESLint, TypeScript ve production build başarıyla tamamlandı.
+- [x] Giriş ve kayıt ekranları localhost üzerinde doğrulandı; Discord görünmüyor.
+
+Beklenen ortam değişkenleri:
+
+- `AUTH_GOOGLE_ID`
+- `AUTH_GOOGLE_SECRET`
+- `RESEND_API_KEY`
+- `EMAIL_FROM`
