@@ -36,6 +36,7 @@ export default async function VoiceRoomPage({
       roomId={room.id}
       title={room.title}
       capacity={room.capacity}
+      ownerId={room.ownerId}
       currentUserId={user.id}
       participants={room.participants.map((participant) => ({
         id: participant.id,
@@ -43,6 +44,13 @@ export default async function VoiceRoomPage({
         displayName: participant.user.displayName,
         kalCode: participant.user.kalCode,
         avatarUrl: participant.user.avatarUrl,
+        isMuted: participant.isMuted,
+        isDeafened: participant.isDeafened,
+        isServerMuted: participant.isServerMuted,
+        isServerDeafened: participant.isServerDeafened,
+        isSpeaking: participant.isSpeaking,
+        cameraOn: participant.cameraOn,
+        screenOn: participant.screenOn,
       }))}
     />
   );

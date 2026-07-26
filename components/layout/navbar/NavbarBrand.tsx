@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Code2 } from "lucide-react";
+import KalDevLogo from "@/components/brand/KalDevLogo";
 
 type NavbarBrandProps = {
   isScrolled: boolean;
@@ -17,18 +17,14 @@ export default function NavbarBrand({ isScrolled }: NavbarBrandProps) {
           aria-hidden="true"
           className="absolute inset-1 rounded-full bg-violet-500/35 blur-xl transition-opacity duration-200 ease-out group-hover:opacity-90"
         />
-        <span
-          className={`relative flex items-center justify-center overflow-hidden rounded-[17px] border border-violet-300/15 bg-[linear-gradient(145deg,#35205e,#211139)] font-black text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.11)] transition-[width,height,transform,box-shadow] duration-200 ease-out group-hover:rotate-2 group-hover:scale-[1.035] group-hover:shadow-[0_10px_26px_rgba(124,58,237,0.28),inset_0_1px_0_rgba(255,255,255,0.12)] ${
+        <KalDevLogo
+          priority
+          className={`relative rounded-[17px] border border-violet-300/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.11)] transition-[width,height,transform,box-shadow] duration-200 ease-out group-hover:rotate-2 group-hover:scale-[1.035] group-hover:shadow-[0_10px_26px_rgba(124,58,237,0.28),inset_0_1px_0_rgba(255,255,255,0.12)] ${
             isScrolled
-              ? "h-12 w-12 text-xl"
-              : "h-[54px] w-[54px] text-[22px]"
+              ? "h-12 w-12"
+              : "h-[54px] w-[54px]"
           } motion-reduce:transform-none motion-reduce:transition-none`}
-        >
-          K
-          <span className="absolute bottom-1.5 right-1.5 flex h-3.5 w-3.5 items-center justify-center rounded-[5px] bg-white/10">
-            <Code2 aria-hidden="true" size={9} className="text-violet-200" />
-          </span>
-        </span>
+        />
       </span>
 
       <span className="min-w-0">

@@ -4,7 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
-import { Code2, LogOut, X } from "lucide-react";
+import { LogOut, X } from "lucide-react";
+import KalDevLogo from "@/components/brand/KalDevLogo";
 import { APP_NAVIGATION_ITEMS } from "./navigation";
 import type { AppUser } from "./types";
 import UserAvatar, { getUserDisplayName } from "./UserAvatar";
@@ -53,14 +54,7 @@ export default function AppSidebar({
           onClick={onClose}
           className="group flex items-center gap-3 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/70"
         >
-          <span className="relative flex h-11 w-11 items-center justify-center rounded-[15px] border border-violet-300/15 bg-violet-600 text-lg font-black text-white shadow-[0_10px_28px_rgba(124,58,237,0.28)] transition-transform duration-200 ease-out group-hover:rotate-2 group-hover:scale-[1.03] motion-reduce:transform-none">
-            K
-            <Code2
-              aria-hidden="true"
-              size={9}
-              className="absolute bottom-1.5 right-1.5 text-violet-200"
-            />
-          </span>
+          <KalDevLogo className="h-11 w-11 rounded-[15px] border border-violet-300/15 shadow-[0_10px_28px_rgba(124,58,237,0.28)] transition-transform duration-200 ease-out group-hover:rotate-2 group-hover:scale-[1.03] motion-reduce:transform-none" />
           <span>
             <span className="block text-[15px] font-bold tracking-[0.08em] text-white">
               KAL DEV

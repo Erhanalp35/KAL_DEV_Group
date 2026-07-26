@@ -16,6 +16,11 @@ export const metadata: Metadata = {
   title: "KAL DEV",
   description:
     "Türkiye'nin oyun geliştiricileri, tasarımcıları ve yazılımcıları için üretim topluluğu.",
+  icons: {
+    icon: [{ url: "/logokaldev.jpeg", type: "image/jpeg" }],
+    shortcut: "/logokaldev.jpeg",
+    apple: "/logokaldev.jpeg",
+  },
 };
 
 export default function RootLayout({

@@ -27,7 +27,7 @@ export async function createVoiceRoomAction(formData: FormData) {
       privacy,
       passwordHash: privacy === "PASSWORD" ? await hash(password, 12) : null,
       capacity,
-      participants: { create: { userId: user.id } },
+      participants: { create: { userId: user.id, isMuted: true } },
     },
     select: { id: true },
   });
@@ -51,7 +51,9 @@ export async function joinVoiceRoomAction(formData: FormData) {
     select: { id: true },
   });
   if (!existing) {
-    await getPrisma().voiceRoomParticipant.create({ data: { roomId, userId: user.id } });
+    await getPrisma().voiceRoomParticipant.create({
+      data: { roomId, userId: user.id, isMuted: true },
+    });
   }
   revalidatePath("/app/sesli-odalar");
   redirect(`/app/sesli-odalar/${roomId}`);

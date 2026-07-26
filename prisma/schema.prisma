@@ -481,7 +481,11 @@ model VoiceRoomParticipant {
   lastSeenAt DateTime @default(now())
   leftAt   DateTime?
   isActive Boolean   @default(true)
-  isMuted  Boolean   @default(false)
+  isMuted  Boolean   @default(true)
+  isDeafened Boolean @default(false)
+  isServerMuted Boolean @default(false)
+  isServerDeafened Boolean @default(false)
+  isSpeaking Boolean @default(false)
   cameraOn Boolean   @default(false)
   screenOn Boolean   @default(false)
   room     VoiceRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)

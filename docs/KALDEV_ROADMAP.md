@@ -7,11 +7,11 @@
 
 | Alan | Değer |
 | --- | --- |
-| Güncel aşama | Aşama 1 ve Aşama 3 — Profil/ayarlar ile bildirim temeli |
+| Güncel aşama | Aşama 6 — Canlı sesli oda deneyimi ve moderasyon |
 | Durum | Devam Ediyor |
-| Sıradaki işlem | R2 yükleme akışını ve proje başvuru bildirimlerini tamamlamak |
+| Sıradaki işlem | LiveKit anahtarları sağlandığında uzak medya taşımasını bağlamak |
 | Son güncelleme | 26 Temmuz 2026 |
-| Son kalite kapısı | 26 Temmuz 2026: Prisma validate, ESLint, TypeScript ve production build başarılı |
+| Son kalite kapısı | 26 Temmuz 2026: Prisma migration, ESLint, TypeScript, production build ve localhost logo kontrolü başarılı |
 
 ## Durum anahtarı
 
@@ -348,3 +348,38 @@ Durum: **GitHub gönderimi tamamlandı; Coolify bağlantı bilgisi bekleniyor**
 - [x] İlk commit `Erhanalp35/KALDEV` deposunun `main` dalına gönderildi.
 - [ ] Coolify GitHub App/webhook bağlantısı ve production alan adı sunucuda
   doğrulanacak.
+
+## 26 Temmuz 2026 — KAL DEV logosu ve sesli oda sahnesi
+
+Durum: **Doğrulandı; uzak medya taşıması LiveKit bilgilerini bekliyor**
+
+- [x] `logokaldev.jpeg` ortak marka bileşenine dönüştürüldü.
+- [x] Landing navbarı, uygulama yan menüsü, giriş/kayıt yüzeyi ve eski yan menü
+  gerçek KAL DEV logosunu kullanacak şekilde güncellendi.
+- [x] Favicon, kısayol ikonu ve Apple dokunma ikonu KAL DEV logosuna bağlandı.
+- [x] Oda kurucusuna katılımcıları herkes için susturma ve sağırlaştırma yetkisi
+  sunucu tarafı kontrolüyle eklendi.
+- [x] Katılımcılara kendini susturma/sağırlaştırma, diğer kullanıcıyı yalnızca
+  kendinde susturma ve kişisel ses düzeyi ayarlama desteği eklendi.
+- [x] Sağ tık katılımcı menüsü, görüntü sabitleme ve oda kurucusu işlemleri eklendi.
+- [x] Kamera ve ekran paylaşımının aynı anda açık kalmasını destekleyen ayrı yerel
+  medya akışları oluşturuldu.
+- [x] Ekran paylaşımı ve sabitlenen kullanıcılar merkez sahneye; diğer katılımcılar
+  en fazla altı kutuluk üst şeride yerleştirildi.
+- [x] Katılımcı sırası ekran paylaşımı, kamera, konuşma ve katılım sırası önceliğiyle
+  düzenlendi.
+- [x] Oda durumu ve moderasyon alanları Neon migration ile kalıcı hâle getirildi.
+- [x] Türkçe UTF-8 kaynak kontrolü tamamlandı.
+- [x] Prisma generate/deploy, ESLint, TypeScript ve production build başarıyla geçti.
+- [x] Landing navbar logosu ve favicon bağlantıları localhost üzerinde doğrulandı.
+
+Uygulanan migration:
+
+- `20260726235500_add_voice_moderation_states`
+
+Harici servis engeli:
+
+- [ ] Farklı kullanıcılar arasındaki gerçek zamanlı ses, kamera ve ekran aktarımı
+  için LiveKit Cloud bağlantı bilgileri ve istemci paketleri gereklidir. Mevcut
+  çalışma; tarayıcı yerel medya kontrollerini, sahne düzenini, oda durumunu ve
+  moderasyon yetkilerini tamamlar, fakat uzak medya paketlerini taklit etmez.

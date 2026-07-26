@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeft, Code2, Sparkles } from "lucide-react";
+import { ArrowLeft, Sparkles } from "lucide-react";
+import KalDevLogo from "@/components/brand/KalDevLogo";
 
 export default function AuthShell({
   eyebrow,
@@ -35,14 +36,7 @@ export default function AuthShell({
 
         <section className="overflow-hidden rounded-[26px] border border-[var(--kal-border)] bg-[var(--kal-surface-strong)] p-5 shadow-[0_28px_90px_rgba(0,0,0,0.38)] backdrop-blur-2xl sm:p-7">
           <div className="flex items-center gap-3">
-            <span className="relative flex h-12 w-12 items-center justify-center rounded-2xl border border-violet-300/15 bg-violet-600 text-xl font-black text-white shadow-[0_10px_30px_rgba(124,58,237,0.28)]">
-              K
-              <Code2
-                aria-hidden="true"
-                size={10}
-                className="absolute bottom-1.5 right-1.5 text-violet-200"
-              />
-            </span>
+            <KalDevLogo className="h-12 w-12 rounded-2xl border border-violet-300/15 shadow-[0_10px_30px_rgba(124,58,237,0.28)]" />
             <div>
               <p className="text-lg font-bold tracking-[0.04em] text-[var(--kal-text)]">
                 KAL DEV
