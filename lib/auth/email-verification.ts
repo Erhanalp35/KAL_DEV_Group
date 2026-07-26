@@ -50,30 +50,36 @@ export async function sendVerificationEmail(email: string, verificationUrl: stri
     return { delivered: false as const };
   }
 
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-      "Idempotency-Key": `kaldev-email-verification-${hashToken(email + verificationUrl)}`,
-    },
-    body: JSON.stringify({
-      from,
-      to: [email],
-      subject: "KAL DEV e-posta adresini doğrula",
-      html: `
-        <div style="font-family:Arial,sans-serif;background:#09090b;color:#f4f4f5;padding:32px">
-          <div style="max-width:560px;margin:auto;background:#15121f;border:1px solid #312e45;border-radius:20px;padding:28px">
-            <h1 style="font-size:24px;margin:0 0 12px">KAL DEV hesabını doğrula</h1>
-            <p style="color:#b7b4c2;line-height:1.6">Hesabını kullanmaya başlamak için e-posta adresini doğrula.</p>
-            <a href="${verificationUrl}" style="display:inline-block;margin-top:14px;background:#7c3aed;color:white;text-decoration:none;padding:13px 20px;border-radius:12px;font-weight:700">E-posta Adresimi Doğrula</a>
-            <p style="color:#777382;font-size:12px;line-height:1.6;margin-top:22px">Bu bağlantı 24 saat geçerlidir. Bu hesabı sen oluşturmadıysan bu iletiyi yok sayabilirsin.</p>
+  let response: Response;
+
+  try {
+    response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+        "Idempotency-Key": `kaldev-email-verification-${hashToken(email + verificationUrl)}`,
+      },
+      body: JSON.stringify({
+        from,
+        to: [email],
+        subject: "KAL DEV e-posta adresini doğrula",
+        html: `
+          <div style="font-family:Arial,sans-serif;background:#09090b;color:#f4f4f5;padding:32px">
+            <div style="max-width:560px;margin:auto;background:#15121f;border:1px solid #312e45;border-radius:20px;padding:28px">
+              <h1 style="font-size:24px;margin:0 0 12px">KAL DEV hesabını doğrula</h1>
+              <p style="color:#b7b4c2;line-height:1.6">Hesabını kullanmaya başlamak için e-posta adresini doğrula.</p>
+              <a href="${verificationUrl}" style="display:inline-block;margin-top:14px;background:#7c3aed;color:white;text-decoration:none;padding:13px 20px;border-radius:12px;font-weight:700">E-posta Adresimi Doğrula</a>
+              <p style="color:#777382;font-size:12px;line-height:1.6;margin-top:22px">Bu bağlantı 24 saat geçerlidir. Bu hesabı sen oluşturmadıysan bu iletiyi yok sayabilirsin.</p>
+            </div>
           </div>
-        </div>
-      `,
-      text: `KAL DEV hesabını doğrulamak için bağlantıyı aç: ${verificationUrl}`,
-    }),
-  });
+        `,
+        text: `KAL DEV hesabını doğrulamak için bağlantıyı aç: ${verificationUrl}`,
+      }),
+    });
+  } catch (cause) {
+    throw new Error("EMAIL_DELIVERY_FAILED", { cause });
+  }
 
   if (!response.ok) {
     throw new Error("EMAIL_DELIVERY_FAILED");

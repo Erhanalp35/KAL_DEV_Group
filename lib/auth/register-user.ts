@@ -4,9 +4,22 @@ import { Prisma } from "@/generated/prisma/client";
 import { getPrisma } from "@/lib/prisma";
 import type { RegisterInput } from "@/lib/validation/auth";
 
-const MAX_ACCOUNTS_PER_IP = 3;
+const DEFAULT_PRODUCTION_ACCOUNT_LIMIT = 3;
+const DEFAULT_DEVELOPMENT_ACCOUNT_LIMIT = 50;
 const PASSWORD_HASH_ROUNDS = 12;
 const MAX_TRANSACTION_RETRIES = 4;
+
+function getMaxAccountsPerIp() {
+  const configuredLimit = Number(process.env.MAX_ACCOUNTS_PER_IP);
+
+  if (Number.isSafeInteger(configuredLimit) && configuredLimit > 0) {
+    return configuredLimit;
+  }
+
+  return process.env.NODE_ENV === "production"
+    ? DEFAULT_PRODUCTION_ACCOUNT_LIMIT
+    : DEFAULT_DEVELOPMENT_ACCOUNT_LIMIT;
+}
 
 export type RegistrationErrorCode =
   | "EMAIL_EXISTS"
@@ -55,7 +68,7 @@ async function assertRegistrationAvailable(
     throw new RegistrationError("USERNAME_EXISTS");
   }
 
-  if (registrationCount >= MAX_ACCOUNTS_PER_IP) {
+  if (registrationCount >= getMaxAccountsPerIp()) {
     throw new RegistrationError("IP_LIMIT_REACHED");
   }
 }
@@ -90,7 +103,7 @@ export async function registerUser(input: RegisterInput, ipHash: string) {
             throw new RegistrationError("USERNAME_EXISTS");
           }
 
-          if (registrationCount >= MAX_ACCOUNTS_PER_IP) {
+          if (registrationCount >= getMaxAccountsPerIp()) {
             throw new RegistrationError("IP_LIMIT_REACHED");
           }
 

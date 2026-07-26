@@ -18,6 +18,8 @@ anahtarları kaynak koduna eklemeyin.
 - `AUTH_GOOGLE_SECRET`: Google Cloud web istemcisinin gizli anahtarıdır.
 - `RESEND_API_KEY`: Production doğrulama e-postalarını gönderen Resend anahtarıdır.
 - `EMAIL_FROM`: Resend üzerinde doğrulanmış alan adından gönderici adresidir.
+- `MAX_ACCOUNTS_PER_IP`: Production ortamında aynı bağlantıdan açılabilecek
+  hesap sayısıdır; varsayılan değer `3` olarak korunur.
 - `TRUSTED_PROXY_PROVIDER`: Doğrudan Vercel veya Cloudflare arkasında
   çalışıyorsanız sırasıyla `vercel` ya da `cloudflare`; diğer durumlarda
   `none` olmalıdır.
@@ -63,6 +65,10 @@ Migration komutlarında `DIRECT_URL`, uygulama sorgularında pooled
 ```powershell
 npm run dev
 ```
+
+Geliştirme ve production başlatma komutları, özellikle Windows ortamında Resend
+TLS sertifika zincirinin güvenilir sistem sertifika deposuyla doğrulanabilmesi
+için Node.js sistem CA desteğini etkinleştirir.
 
 - Kayıt sayfası: `/kayit`
 - Giriş sayfası: `/giris`
@@ -129,7 +135,10 @@ Başarılı kayıtlar `AccountRegistration` tablosuna yazılır. Kullanıcı hes
 silinse bile bu kayıt korunarak limitin sil-yeniden-kayıt yöntemiyle aşılması
 engellenir. IP adresi düz metin olarak saklanmaz; `AUTH_SECRET` ile HMAC-SHA256
 uygulanarak 64 karakterlik hash halinde tutulur. Serializable transaction
-içinde aynı IP hashine ait en fazla üç hesap oluşturulabilir.
+içinde aynı IP hashine ait en fazla üç hesap oluşturulabilir. Bu sınır
+`MAX_ACCOUNTS_PER_IP` ile değiştirilebilir. Yerel geliştirmede değişken
+tanımlanmadığında test akışlarını engellememek için daha yüksek geliştirme
+varsayılanı kullanılır.
 
 Hiçbir proxy başlığı varsayılan olarak production ortamında güvenilir kabul
 edilmez. Vercel veya Cloudflare başlığı yalnızca `TRUSTED_PROXY_PROVIDER`

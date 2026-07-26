@@ -21,6 +21,17 @@ const REGISTRATION_ERRORS: Record<string, string> = {
 };
 
 export async function POST(request: Request) {
+  let body: unknown;
+
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json(
+      { message: "Kayıt isteğinin biçimi doğrulanamadı." },
+      { status: 400 },
+    );
+  }
+
   try {
     const contentLength = Number(request.headers.get("content-length") ?? 0);
 
@@ -31,7 +42,6 @@ export async function POST(request: Request) {
       );
     }
 
-    const body: unknown = await request.json();
     const parsedInput = registerInputSchema.safeParse(body);
 
     if (!parsedInput.success) {
@@ -75,15 +85,19 @@ export async function POST(request: Request) {
     }
 
     if (
-      error instanceof SyntaxError ||
-      (error instanceof Error &&
-        ["CLIENT_IP_UNAVAILABLE", "IP_HASH_SECRET_UNAVAILABLE"].includes(
-          error.message,
-        ))
+      error instanceof Error &&
+      ["CLIENT_IP_UNAVAILABLE", "IP_HASH_SECRET_UNAVAILABLE"].includes(
+        error.message,
+      )
     ) {
+      console.error("Kayıt güvenlik yapılandırması tamamlanamadı:", error.message);
+
       return NextResponse.json(
-        { message: "Kayıt isteği güvenli biçimde doğrulanamadı." },
-        { status: 400 },
+        {
+          message:
+            "Kayıt güvenlik ayarları şu anda kullanılamıyor. Lütfen kısa süre sonra tekrar deneyin.",
+        },
+        { status: 503 },
       );
     }
 
@@ -102,7 +116,7 @@ export async function POST(request: Request) {
       );
     }
 
-    console.error("Kullanıcı kaydı tamamlanamadı.");
+    console.error("Kullanıcı kaydı tamamlanamadı:", error);
 
     return NextResponse.json(
       { message: "Kayıt sırasında beklenmeyen bir hata oluştu." },

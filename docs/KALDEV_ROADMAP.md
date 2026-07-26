@@ -11,7 +11,7 @@
 | Durum | Devam Ediyor |
 | Sıradaki işlem | WebRTC ses aktarımını iki gerçek kullanıcıyla doğrulamak; ardından TURN/LiveKit ölçekleme kararını uygulamak |
 | Son güncelleme | 27 Temmuz 2026 |
-| Son kalite kapısı | 27 Temmuz 2026: Google OAuth, e-posta doğrulama görünümü, ESLint, TypeScript ve production build başarılı |
+| Son kalite kapısı | 27 Temmuz 2026: Gerçek e-posta kaydı ve Resend teslimi, ESLint, TypeScript ve production build başarılı |
 
 ## Durum anahtarı
 
@@ -437,3 +437,24 @@ Beklenen ortam değişkenleri:
 - `AUTH_GOOGLE_SECRET`
 - `RESEND_API_KEY`
 - `EMAIL_FROM`
+
+## 27 Temmuz 2026 — E-posta kayıt ve Resend TLS düzeltmesi
+
+Durum: **Doğrulandı**
+
+- [x] Normal e-posta kayıt isteğinin güvenlik, veritabanı ve teslim aşamaları ayrı
+  ayrı tarayıcı üzerinden doğrulandı.
+- [x] Windows üzerinde Node.js’in Resend sertifika zincirini sistem sertifika
+  deposuyla doğrulayamaması kök neden olarak belirlendi.
+- [x] Yerel geliştirme ve production başlatma komutları Node.js sistem sertifika
+  deposunu kullanacak şekilde güncellendi.
+- [x] Bozuk JSON, sunucu güvenlik yapılandırması ve e-posta teslim hataları
+  birbirinden ayrılarak doğru Türkçe hata mesajlarına bağlandı.
+- [x] E-posta sağlayıcısına ağ bağlantısı kurulamadığında hata artık kontrollü
+  `EMAIL_DELIVERY_FAILED` durumuna dönüştürülüyor.
+- [x] Yerel geliştirmede ortak IP üzerinden test hesaplarının üretim limitine
+  takılmaması sağlandı; production varsayılanı 3 hesap olarak korundu ve
+  `MAX_ACCOUNTS_PER_IP` ile yapılandırılabilir hâle getirildi.
+- [x] Gerçek form ile hesap oluşturuldu, Resend doğrulama e-postasını kabul etti
+  ve geçici doğrulama hesapları Neon’dan temizlendi.
+- [x] ESLint, TypeScript ve production build başarıyla tamamlandı.
