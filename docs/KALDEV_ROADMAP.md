@@ -332,7 +332,7 @@ Son kalite kapısı:
 
 ## 26 Temmuz 2026 — GitHub ve Coolify yayın hazırlığı
 
-Durum: **GitHub gönderimi hazırlanıyor; Coolify bağlantı bilgisi bekleniyor**
+Durum: **GitHub gönderimi tamamlandı; Coolify bağlantı bilgisi bekleniyor**
 
 - [x] Proje yerel `main` dalıyla Git deposuna dönüştürüldü.
 - [x] `.env`, Neon notları, geliştirme logları ve yeni kullanıcı yüklemeleri
@@ -345,6 +345,6 @@ Durum: **GitHub gönderimi hazırlanıyor; Coolify bağlantı bilgisi bekleniyor
   kontrolü eklendi.
 - [x] Coolify ortam değişkenleri, GitHub App ve Auto Deploy kurulumu
   `docs/COOLIFY_DEPLOYMENT.md` içinde belgelendi.
-- [ ] İlk commit `Erhanalp35/KALDEV` deposuna gönderilecek.
+- [x] İlk commit `Erhanalp35/KALDEV` deposunun `main` dalına gönderildi.
 - [ ] Coolify GitHub App/webhook bağlantısı ve production alan adı sunucuda
   doğrulanacak.
