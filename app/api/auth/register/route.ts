@@ -10,6 +10,7 @@ import {
   createEmailVerification,
   sendVerificationEmail,
 } from "@/lib/auth/email-verification";
+import { getPublicApplicationOrigin } from "@/lib/security/public-origin";
 
 const REGISTRATION_ERRORS: Record<string, string> = {
   EMAIL_EXISTS: "Bu e-posta adresiyle zaten bir hesap bulunuyor.",
@@ -56,7 +57,10 @@ export async function POST(request: Request) {
 
     const ipHash = hashClientIp(request);
     const user = await registerUser(parsedInput.data, ipHash);
-    const verificationUrl = await createEmailVerification(user.email);
+    const verificationUrl = await createEmailVerification(
+      user.email,
+      getPublicApplicationOrigin(request),
+    );
     const delivery = await sendVerificationEmail(user.email, verificationUrl);
 
     return NextResponse.json(
@@ -103,9 +107,11 @@ export async function POST(request: Request) {
 
     if (
       error instanceof Error &&
-      ["EMAIL_PROVIDER_UNAVAILABLE", "EMAIL_DELIVERY_FAILED"].includes(
-        error.message,
-      )
+      [
+        "EMAIL_PROVIDER_UNAVAILABLE",
+        "EMAIL_DELIVERY_FAILED",
+        "PUBLIC_APPLICATION_URL_UNAVAILABLE",
+      ].includes(error.message)
     ) {
       return NextResponse.json(
         {

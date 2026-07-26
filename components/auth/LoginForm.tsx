@@ -4,10 +4,18 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
-import { ArrowRight, LoaderCircle, LockKeyhole } from "lucide-react";
+import {
+  ArrowRight,
+  LoaderCircle,
+  LockKeyhole,
+  MailCheck,
+} from "lucide-react";
 import AuthField from "./AuthField";
 import GoogleSignInButton from "./GoogleSignInButton";
-import { signInSchema } from "@/lib/validation/auth";
+import {
+  signInSchema,
+  verificationEmailSchema,
+} from "@/lib/validation/auth";
 
 const REMEMBERED_EMAIL_KEY = "kaldev-remembered-email";
 
@@ -24,6 +32,8 @@ export default function LoginForm({
   const [rememberEmail, setRememberEmail] = useState(false);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isResendingVerification, setIsResendingVerification] = useState(false);
+  const [verificationMessage, setVerificationMessage] = useState("");
 
   useEffect(() => {
     const hydrationFrame = window.requestAnimationFrame(() => {
@@ -81,6 +91,45 @@ export default function LoginForm({
       setError("Giriş şu anda tamamlanamıyor. Lütfen tekrar deneyin.");
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    setError("");
+    setVerificationMessage("");
+
+    const parsedEmail = verificationEmailSchema.safeParse({ email });
+
+    if (!parsedEmail.success) {
+      setError(
+        parsedEmail.error.issues[0]?.message ?? "E-posta adresini kontrol edin.",
+      );
+      return;
+    }
+
+    setIsResendingVerification(true);
+
+    try {
+      const response = await fetch("/api/auth/resend-verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: parsedEmail.data.email }),
+      });
+      const result = (await response.json()) as { message?: string };
+
+      if (!response.ok) {
+        setError(result.message ?? "Doğrulama e-postası gönderilemedi.");
+        return;
+      }
+
+      setVerificationMessage(
+        result.message ??
+          "Doğrulama bağlantısı e-posta adresine yeniden gönderildi.",
+      );
+    } catch {
+      setError("Doğrulama servisine ulaşılamadı. Lütfen tekrar deneyin.");
+    } finally {
+      setIsResendingVerification(false);
     }
   };
 
@@ -149,11 +198,16 @@ export default function LoginForm({
           </label>
           <button
             type="button"
-            disabled
-            title="Yakında"
-            className="text-xs font-medium text-[var(--kal-muted)] opacity-70"
+            onClick={handleResendVerification}
+            disabled={isResendingVerification}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-violet-400 transition-colors hover:text-violet-300 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Şifremi Unuttum
+            {isResendingVerification ? (
+              <LoaderCircle aria-hidden="true" size={13} className="animate-spin" />
+            ) : (
+              <MailCheck aria-hidden="true" size={13} />
+            )}
+            Doğrulama E-postasını Gönder
           </button>
         </div>
 
@@ -163,6 +217,15 @@ export default function LoginForm({
             className="rounded-xl border border-rose-400/15 bg-rose-500/[0.07] px-3 py-2.5 text-xs text-rose-400"
           >
             {error}
+          </p>
+        ) : null}
+
+        {verificationMessage ? (
+          <p
+            role="status"
+            className="rounded-xl border border-emerald-400/15 bg-emerald-500/[0.07] px-3 py-2.5 text-xs text-emerald-300"
+          >
+            {verificationMessage}
           </p>
         ) : null}
 

@@ -29,6 +29,10 @@ export const signInSchema = z.object({
   password: passwordSchema,
 });
 
+export const verificationEmailSchema = z.object({
+  email: emailSchema,
+});
+
 export const registerInputSchema = z.object({
   displayName: z
     .string()

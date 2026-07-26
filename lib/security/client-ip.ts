@@ -38,9 +38,6 @@ function getFirstValidIp(value: string | null) {
 
 export function getTrustedClientIp(request: Request) {
   const trustedProxyProvider = process.env.TRUSTED_PROXY_PROVIDER;
-  const isCoolifyProxy = Boolean(
-    process.env.COOLIFY_FQDN?.trim() || process.env.COOLIFY_URL?.trim(),
-  );
   const providerHeader =
     trustedProxyProvider === "cloudflare"
       ? "cf-connecting-ip"
@@ -56,12 +53,7 @@ export function getTrustedClientIp(request: Request) {
     }
   }
 
-  const canTrustForwardedFor =
-    process.env.TRUST_PROXY_HEADERS === "true" ||
-    isCoolifyProxy ||
-    process.env.NODE_ENV === "development";
-
-  if (canTrustForwardedFor) {
+  if (canTrustForwardedHeaders()) {
     const forwardedIp = getFirstValidIp(
       request.headers.get("x-forwarded-for"),
     );
@@ -78,6 +70,14 @@ export function getTrustedClientIp(request: Request) {
   }
 
   return process.env.NODE_ENV === "development" ? "127.0.0.1" : null;
+}
+
+export function canTrustForwardedHeaders() {
+  return (
+    process.env.TRUST_PROXY_HEADERS === "true" ||
+    Boolean(process.env.COOLIFY_FQDN?.trim() || process.env.COOLIFY_URL?.trim()) ||
+    process.env.NODE_ENV === "development"
+  );
 }
 
 export function hashClientIp(request: Request) {

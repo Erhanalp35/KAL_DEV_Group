@@ -477,3 +477,21 @@ Durum: **Doğrulandı**
 - [x] Localhost kayıt güvenlik kontrolü doğru `409` iş kuralı yanıtına kadar
   ilerletilerek doğrulandı.
 - [x] ESLint, TypeScript ve production build kalite kapıları başarıyla geçti.
+
+## 27 Temmuz 2026 — Production doğrulama bağlantısı düzeltmesi
+
+Durum: **Doğrulandı**
+
+- [x] Doğrulama e-postasının Coolify ortamında `localhost` adresi üretmesine
+  neden olan sabit ortam URL önceliği kaldırıldı.
+- [x] Public uygulama adresi sırasıyla Coolify URL/FQDN, geçerli production
+  ortam adresi ve güvenilir proxy başlıklarından çözümleniyor.
+- [x] Production ortamında `localhost` tabanlı doğrulama bağlantısı üretilmesi
+  engellendi.
+- [x] Doğrulama sonucu yönlendirmeleri de aynı güvenilir public origin
+  çözümleyicisine bağlandı.
+- [x] Mevcut doğrulanmamış hesaplar için 60 saniyelik korumalı yeniden gönderme
+  API'si ve giriş ekranı eylemi eklendi.
+- [x] Yeniden gönderme yanıtı hesap varlığını dışarıya açıklamayacak şekilde
+  genelleştirildi.
+- [x] ESLint, TypeScript, API kontrolü ve production build başarıyla geçti.

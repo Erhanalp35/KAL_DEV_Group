@@ -2,21 +2,16 @@ import { createHash, randomBytes } from "node:crypto";
 import { getPrisma } from "@/lib/prisma";
 
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
+const RESEND_COOLDOWN_MS = 60 * 1000;
 
 function hashToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
-function getApplicationUrl() {
-  return (
-    process.env.APP_URL ??
-    process.env.AUTH_URL ??
-    process.env.NEXTAUTH_URL ??
-    "http://localhost:3000"
-  ).replace(/\/$/, "");
-}
-
-export async function createEmailVerification(email: string) {
+export async function createEmailVerification(
+  email: string,
+  applicationOrigin: string,
+) {
   const token = randomBytes(32).toString("hex");
   const tokenHash = hashToken(token);
   const normalizedEmail = email.trim().toLocaleLowerCase("tr-TR");
@@ -35,7 +30,24 @@ export async function createEmailVerification(email: string) {
     }),
   ]);
 
-  return `${getApplicationUrl()}/api/auth/verify-email?token=${token}&email=${encodeURIComponent(normalizedEmail)}`;
+  return `${applicationOrigin}/api/auth/verify-email?token=${token}&email=${encodeURIComponent(normalizedEmail)}`;
+}
+
+export async function isEmailVerificationCoolingDown(email: string) {
+  const normalizedEmail = email.trim().toLocaleLowerCase("tr-TR");
+  const latestToken = await getPrisma().verificationToken.findFirst({
+    where: { identifier: normalizedEmail },
+    orderBy: { expires: "desc" },
+    select: { expires: true },
+  });
+
+  if (!latestToken) {
+    return false;
+  }
+
+  const estimatedCreationTime = latestToken.expires.getTime() - TOKEN_TTL_MS;
+
+  return Date.now() - estimatedCreationTime < RESEND_COOLDOWN_MS;
 }
 
 export async function sendVerificationEmail(email: string, verificationUrl: string) {

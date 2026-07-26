@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { getPrisma } from "@/lib/prisma";
 import { getVerificationTokenHash } from "@/lib/auth/email-verification";
+import { getPublicApplicationOrigin } from "@/lib/security/public-origin";
 
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url);
+  const applicationOrigin = getPublicApplicationOrigin(request);
   const token = requestUrl.searchParams.get("token");
   const email = requestUrl.searchParams
     .get("email")
@@ -12,7 +14,7 @@ export async function GET(request: Request) {
 
   if (!token || !email) {
     return NextResponse.redirect(
-      new URL("/giris?dogrulama=gecersiz", requestUrl.origin),
+      new URL("/giris?dogrulama=gecersiz", applicationOrigin),
     );
   }
 
@@ -28,7 +30,7 @@ export async function GET(request: Request) {
     verification.expires.getTime() < Date.now()
   ) {
     return NextResponse.redirect(
-      new URL("/giris?dogrulama=suresi-doldu", requestUrl.origin),
+      new URL("/giris?dogrulama=suresi-doldu", applicationOrigin),
     );
   }
 
@@ -43,6 +45,6 @@ export async function GET(request: Request) {
   ]);
 
   return NextResponse.redirect(
-    new URL("/giris?dogrulama=basarili", requestUrl.origin),
+    new URL("/giris?dogrulama=basarili", applicationOrigin),
   );
 }

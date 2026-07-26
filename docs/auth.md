@@ -133,6 +133,12 @@ Production gönderimi için:
 6. `APP_URL` ve `AUTH_URL` değerlerini production HTTPS adresine ayarlayın.
 7. Coolify uygulamasını yeniden dağıtın ve gerçek bir kayıtla teslimatı sınayın.
 
+Doğrulama bağlantısının public adresi Coolify dağıtımında `COOLIFY_URL` veya
+`COOLIFY_FQDN` üzerinden çözülür. Production ortamında `localhost` değeri
+kullanılmaz. Bağlantı ulaşmazsa kullanıcı giriş ekranındaki
+`Doğrulama E-postasını Gönder` eylemiyle 60 saniyelik istek aralığına uyarak
+yeni bağlantı isteyebilir.
+
 ## IP başına hesap sınırı
 
 Başarılı kayıtlar `AccountRegistration` tablosuna yazılır. Kullanıcı hesabı
