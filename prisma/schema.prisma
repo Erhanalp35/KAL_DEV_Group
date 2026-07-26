@@ -496,6 +496,19 @@ model VoiceRoomParticipant {
   @@index([isActive, lastSeenAt])
 }
 
+model VoiceRoomSignal {
+  id         String   @id @default(cuid())
+  roomId     String
+  fromUserId String
+  toUserId   String
+  type       String
+  payload    Json
+  createdAt  DateTime @default(now())
+
+  @@index([roomId, toUserId, createdAt])
+  @@index([createdAt])
+}
+
 model FeaturedAward {
   id              String                     @id @default(cuid())
   slot            FeaturedAwardSlot          @unique

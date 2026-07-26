@@ -8,7 +8,6 @@ import {
   useRef,
   useState,
   type ChangeEvent,
-  type RefObject,
 } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -28,6 +27,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import VoiceParticipantMenu from "./VoiceParticipantMenu";
+import useVoicePeerConnections from "./useVoicePeerConnections";
 import type {
   ParticipantMenuState,
   VoiceParticipant,
@@ -65,8 +65,6 @@ export default function VoiceRoomExperience({
 }) {
   const router = useRouter();
   const outputAudioRef = useRef<HTMLAudioElement>(null);
-  const cameraPreviewRef = useRef<HTMLVideoElement>(null);
-  const screenPreviewRef = useRef<HTMLVideoElement>(null);
   const microphoneStreamRef = useRef<MediaStream | null>(null);
   const cameraStreamRef = useRef<MediaStream | null>(null);
   const screenStreamRef = useRef<MediaStream | null>(null);
@@ -76,6 +74,10 @@ export default function VoiceRoomExperience({
   const [microphoneOn, setMicrophoneOn] = useState(false);
   const [cameraOn, setCameraOn] = useState(false);
   const [screenOn, setScreenOn] = useState(false);
+  const [localCameraStream, setLocalCameraStream] =
+    useState<MediaStream | null>(null);
+  const [localScreenStream, setLocalScreenStream] =
+    useState<MediaStream | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
   const [mediaError, setMediaError] = useState("");
@@ -95,6 +97,19 @@ export default function VoiceRoomExperience({
     Record<string, number>
   >({});
   const [menu, setMenu] = useState<ParticipantMenuState | null>(null);
+  const participantUserIds = useMemo(
+    () => roomParticipants.map((participant) => participant.userId),
+    [roomParticipants],
+  );
+  const { remoteMedia, replaceLocalTrack } = useVoicePeerConnections({
+    roomId,
+    currentUserId,
+    participantIds: participantUserIds,
+    microphoneStreamRef,
+    cameraStreamRef,
+    screenStreamRef,
+    onConnectionError: setMediaError,
+  });
 
   const currentParticipant = roomParticipants.find(
     (participant) => participant.userId === currentUserId,
@@ -219,21 +234,6 @@ export default function VoiceRoomExperience({
   }, [refreshDevices, refreshSnapshot, roomId, stopLocalMedia]);
 
   useEffect(() => {
-    if (cameraPreviewRef.current) {
-      cameraPreviewRef.current.srcObject = cameraStreamRef.current;
-      if (cameraStreamRef.current) {
-        void cameraPreviewRef.current.play().catch(() => undefined);
-      }
-    }
-    if (screenPreviewRef.current) {
-      screenPreviewRef.current.srcObject = screenStreamRef.current;
-      if (screenStreamRef.current) {
-        void screenPreviewRef.current.play().catch(() => undefined);
-      }
-    }
-  }, [cameraOn, pinnedUserIds, roomParticipants, screenOn]);
-
-  useEffect(() => {
     if (
       currentParticipant?.isServerMuted ||
       currentParticipant?.isServerDeafened
@@ -246,20 +246,6 @@ export default function VoiceRoomExperience({
     currentParticipant?.isServerDeafened,
     currentParticipant?.isServerMuted,
   ]);
-
-  useEffect(() => {
-    const remoteAudio = document.querySelectorAll<HTMLAudioElement>(
-      "[data-voice-user-id]",
-    );
-    remoteAudio.forEach((audio) => {
-      const userId = audio.dataset.voiceUserId ?? "";
-      audio.muted = effectiveDeafened || locallyMutedUserIds.has(userId);
-      audio.volume = Math.min(
-        1,
-        Math.max(0, (participantVolumes[userId] ?? 100) / 100),
-      );
-    });
-  }, [effectiveDeafened, locallyMutedUserIds, participantVolumes]);
 
   useEffect(() => {
     if (!effectiveMicrophoneOn || !microphoneStreamRef.current) return;
@@ -335,6 +321,7 @@ export default function VoiceRoomExperience({
       stream.getAudioTracks().forEach((track) => {
         track.enabled = true;
       });
+      await replaceLocalTrack("audio", stream.getAudioTracks()[0] ?? null);
       setMicrophoneOn(true);
       await updateVoiceState(currentUserId, {
         isMuted: false,
@@ -365,8 +352,10 @@ export default function VoiceRoomExperience({
     try {
       setMediaError("");
       if (cameraOn) {
+        await replaceLocalTrack("camera", null);
         cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
         cameraStreamRef.current = null;
+        setLocalCameraStream(null);
         setCameraOn(false);
         await updateVoiceState(currentUserId, { cameraOn: false });
         return;
@@ -379,6 +368,8 @@ export default function VoiceRoomExperience({
         audio: false,
       });
       cameraStreamRef.current = stream;
+      setLocalCameraStream(stream);
+      await replaceLocalTrack("camera", stream.getVideoTracks()[0] ?? null);
       setCameraOn(true);
       await updateVoiceState(currentUserId, { cameraOn: true });
       await refreshDevices();
@@ -390,11 +381,13 @@ export default function VoiceRoomExperience({
   };
 
   const stopScreenShare = useCallback(async () => {
+    await replaceLocalTrack("screen", null);
     screenStreamRef.current?.getTracks().forEach((track) => track.stop());
     screenStreamRef.current = null;
+    setLocalScreenStream(null);
     setScreenOn(false);
     await updateVoiceState(currentUserId, { screenOn: false });
-  }, [currentUserId, updateVoiceState]);
+  }, [currentUserId, replaceLocalTrack, updateVoiceState]);
 
   const toggleScreenShare = async () => {
     try {
@@ -409,6 +402,8 @@ export default function VoiceRoomExperience({
         audio: true,
       });
       screenStreamRef.current = stream;
+      setLocalScreenStream(stream);
+      await replaceLocalTrack("screen", stream.getVideoTracks()[0] ?? null);
       const screenTrack = stream.getVideoTracks()[0];
       screenTrack.addEventListener(
         "ended",
@@ -435,6 +430,7 @@ export default function VoiceRoomExperience({
         stream.getAudioTracks().forEach((track) => {
           track.enabled = true;
         });
+        await replaceLocalTrack("audio", stream.getAudioTracks()[0] ?? null);
         setMicrophoneOn(true);
         await updateVoiceState(currentUserId, {
           isMuted: false,
@@ -607,11 +603,15 @@ export default function VoiceRoomExperience({
       {roomParticipants
         .filter((participant) => participant.userId !== currentUserId)
         .map((participant) => (
-          <audio
+          <RemoteAudio
             key={participant.id}
-            data-voice-user-id={participant.userId}
-            autoPlay
-            className="hidden"
+            stream={remoteMedia[participant.userId]?.audio ?? null}
+            muted={
+              effectiveDeafened ||
+              locallyMutedUserIds.has(participant.userId)
+            }
+            volume={participantVolumes[participant.userId] ?? 100}
+            outputDeviceId={selectedOutput}
           />
         ))}
 
@@ -651,10 +651,10 @@ export default function VoiceRoomExperience({
                   currentUserId={currentUserId}
                   ownerId={roomOwnerId}
                   compact
-                  cameraVideoRef={
-                    participant.userId === currentUserId && participant.cameraOn
-                      ? cameraPreviewRef
-                      : undefined
+                  mediaStream={
+                    participant.userId === currentUserId
+                      ? localCameraStream
+                      : remoteMedia[participant.userId]?.camera
                   }
                   isLocallyMuted={locallyMutedUserIds.has(participant.userId)}
                   onContextMenu={openParticipantMenu}
@@ -688,17 +688,14 @@ export default function VoiceRoomExperience({
                     currentUserId={currentUserId}
                     ownerId={roomOwnerId}
                     stageKind={item.kind}
-                    cameraVideoRef={
-                      item.kind === "camera" &&
-                      item.participant.userId === currentUserId
-                        ? cameraPreviewRef
-                        : undefined
-                    }
-                    screenVideoRef={
-                      item.kind === "screen" &&
-                      item.participant.userId === currentUserId
-                        ? screenPreviewRef
-                        : undefined
+                    mediaStream={
+                      item.kind === "screen"
+                        ? item.participant.userId === currentUserId
+                          ? localScreenStream
+                          : remoteMedia[item.participant.userId]?.screen
+                        : item.participant.userId === currentUserId
+                          ? localCameraStream
+                          : remoteMedia[item.participant.userId]?.camera
                     }
                     isLocallyMuted={locallyMutedUserIds.has(
                       item.participant.userId,
@@ -865,14 +862,91 @@ export default function VoiceRoomExperience({
   );
 }
 
+function RemoteAudio({
+  stream,
+  muted,
+  volume,
+  outputDeviceId,
+}: {
+  stream: MediaStream | null;
+  muted: boolean;
+  volume: number;
+  outputDeviceId: string;
+}) {
+  const audioRef = useRef<HTMLAudioElement>(null);
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    let resumePlayback: (() => void) | null = null;
+
+    audio.srcObject = stream;
+    audio.muted = muted;
+    audio.volume = Math.min(1, Math.max(0, volume / 100));
+
+    const output = audio as HTMLAudioElement & {
+      setSinkId?: (sinkId: string) => Promise<void>;
+    };
+    if (outputDeviceId) {
+      void output.setSinkId?.(outputDeviceId).catch(() => undefined);
+    }
+    if (stream && !muted) {
+      void audio.play().catch(() => {
+        resumePlayback = () => {
+          void audio.play().catch(() => undefined);
+        };
+        window.addEventListener("pointerdown", resumePlayback, { once: true });
+      });
+    }
+
+    return () => {
+      if (resumePlayback) {
+        window.removeEventListener("pointerdown", resumePlayback);
+      }
+    };
+  }, [muted, outputDeviceId, stream, volume]);
+
+  return <audio ref={audioRef} autoPlay playsInline className="hidden" />;
+}
+
+function MediaVideo({
+  stream,
+  contain,
+}: {
+  stream: MediaStream | null;
+  contain: boolean;
+}) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.srcObject = stream;
+    if (stream) {
+      void video.play().catch(() => undefined);
+    }
+  }, [stream]);
+
+  return (
+    <video
+      ref={videoRef}
+      muted
+      autoPlay
+      playsInline
+      className={`absolute inset-0 h-full w-full bg-black ${
+        contain ? "object-contain" : "object-cover"
+      }`}
+    />
+  );
+}
+
 function ParticipantTile({
   participant,
   currentUserId,
   ownerId,
   compact = false,
   stageKind = "participant",
-  cameraVideoRef,
-  screenVideoRef,
+  mediaStream,
   isLocallyMuted,
   onContextMenu,
 }: {
@@ -881,15 +955,14 @@ function ParticipantTile({
   ownerId: string;
   compact?: boolean;
   stageKind?: StageItem["kind"];
-  cameraVideoRef?: RefObject<HTMLVideoElement | null>;
-  screenVideoRef?: RefObject<HTMLVideoElement | null>;
+  mediaStream?: MediaStream | null;
   isLocallyMuted: boolean;
   onContextMenu: (event: React.MouseEvent, participantId: string) => void;
 }) {
   const isCurrent = participant.userId === currentUserId;
   const hasCamera = stageKind === "camera" || (compact && participant.cameraOn);
   const isScreen = stageKind === "screen";
-  const hasLocalVideo = isCurrent && (hasCamera || isScreen);
+  const hasVideo = Boolean(mediaStream && (hasCamera || isScreen));
 
   return (
     <article
@@ -904,15 +977,8 @@ function ParticipantTile({
           : "border-white/[0.08]"
       }`}
     >
-      {hasLocalVideo ? (
-        <video
-          ref={isScreen ? screenVideoRef : cameraVideoRef}
-          muted
-          playsInline
-          className={`absolute inset-0 h-full w-full bg-black ${
-            isScreen ? "object-contain" : "object-cover"
-          }`}
-        />
+      {hasVideo ? (
+        <MediaVideo stream={mediaStream ?? null} contain={isScreen} />
       ) : isScreen ? (
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-[radial-gradient(circle_at_center,rgba(124,58,237,.16),#090a10_68%)]">
           <MonitorUp aria-hidden="true" size={compact ? 22 : 38} className="text-violet-300" />

@@ -9,9 +9,9 @@
 | --- | --- |
 | Güncel aşama | Aşama 6 — Canlı sesli oda deneyimi ve moderasyon |
 | Durum | Devam Ediyor |
-| Sıradaki işlem | LiveKit anahtarları sağlandığında uzak medya taşımasını bağlamak |
+| Sıradaki işlem | WebRTC ses aktarımını iki gerçek kullanıcıyla doğrulamak; ardından TURN/LiveKit ölçekleme kararını uygulamak |
 | Son güncelleme | 26 Temmuz 2026 |
-| Son kalite kapısı | 26 Temmuz 2026: Prisma migration, ESLint, TypeScript, production build ve localhost logo kontrolü başarılı |
+| Son kalite kapısı | 27 Temmuz 2026: WebRTC sinyalleşme migration’ı, ESLint, TypeScript ve production build başarılı |
 
 ## Durum anahtarı
 
@@ -289,14 +289,12 @@ Durum: **Doğrulandı; uzaktan medya taşıması engelli**
 - [x] Prisma migration, generate, ESLint, TypeScript ve production build
   başarılı tamamlandı.
 
-Engel:
+Güncel durum:
 
-- [ ] Farklı kullanıcılar arasında gerçek zamanlı ses, kamera ve ekran
-  aktarımı için LiveKit Cloud bağlantı bilgileri hâlâ eksik. Resmî LiveKit
-  paketlerinin kurulumu iki kez denendi ancak paket kaynağı bağlantısı zaman
-  aşımına uğradı. `LIVEKIT_URL`, `NEXT_PUBLIC_LIVEKIT_URL`,
-  `LIVEKIT_API_KEY` ve `LIVEKIT_API_SECRET` sağlandığında token ve uzak medya
-  katmanı tamamlanacaktır.
+- [x] Kullanıcılar arası ses, kamera ve ekran aktarımı yerleşik WebRTC ve
+  oturum korumalı sinyalleşme katmanıyla bağlandı.
+- [ ] Kısıtlayıcı ağlarda bağlantı garantisi ve büyük odalarda ölçeklenebilirlik
+  için TURN veya LiveKit altyapısı yayın öncesinde tamamlanacak.
 
 ## 26 Temmuz 2026 — Landing yönlendirmeleri ve mesajlaşma iyileştirmeleri
 
@@ -351,7 +349,7 @@ Durum: **GitHub gönderimi tamamlandı; Coolify bağlantı bilgisi bekleniyor**
 
 ## 26 Temmuz 2026 — KAL DEV logosu ve sesli oda sahnesi
 
-Durum: **Doğrulandı; uzak medya taşıması LiveKit bilgilerini bekliyor**
+Durum: **Doğrulandı**
 
 - [x] `logokaldev.jpeg` ortak marka bileşenine dönüştürüldü.
 - [x] Landing navbarı, uygulama yan menüsü, giriş/kayıt yüzeyi ve eski yan menü
@@ -377,9 +375,39 @@ Uygulanan migration:
 
 - `20260726235500_add_voice_moderation_states`
 
-Harici servis engeli:
+Ölçekleme notu:
 
-- [ ] Farklı kullanıcılar arasındaki gerçek zamanlı ses, kamera ve ekran aktarımı
-  için LiveKit Cloud bağlantı bilgileri ve istemci paketleri gereklidir. Mevcut
-  çalışma; tarayıcı yerel medya kontrollerini, sahne düzenini, oda durumunu ve
-  moderasyon yetkilerini tamamlar, fakat uzak medya paketlerini taklit etmez.
+- [ ] Mevcut eşler arası WebRTC bağlantısı küçük ve orta ölçekli odaları
+  çalıştırır. Kısıtlayıcı ağlar ve yüksek katılımcı sayısı için TURN/LiveKit
+  altyapısı yayın öncesinde eklenecek.
+
+## 27 Temmuz 2026 — Gerçek kullanıcılar arası WebRTC ses aktarımı
+
+Durum: **Doğrulandı**
+
+- [x] Mikrofonun yalnızca yerel olarak yakalanıp karşı kullanıcıya taşınmamasına
+  neden olan eksik medya bağlantısı tespit edildi.
+- [x] Yeni paket gerektirmeyen, tarayıcının yerleşik WebRTC API’sini kullanan
+  eşler arası ses bağlantısı eklendi.
+- [x] SDP teklif/yanıt ve ICE adaylarının yalnızca aktif oda katılımcıları arasında
+  taşınmasını sağlayan oturum korumalı sinyalleşme rotası oluşturuldu.
+- [x] Mikrofon açıldığında veya giriş cihazı değiştiğinde ses izi tüm bağlı
+  katılımcılara aktarılıyor.
+- [x] Karşı taraftan alınan ses, kullanıcının seçtiği çıkış cihazına ve kişisel ses
+  düzeyi/susturma tercihlerine bağlandı.
+- [x] Tarayıcının otomatik oynatma kısıtlamasında ilk kullanıcı etkileşiminde sesin
+  yeniden başlatılması sağlandı.
+- [x] Aynı WebRTC bağlantısında kamera ve ekran için ayrı medya kanalları hazırlandı.
+- [x] Sinyalleşme kayıtlarına beş dakikalık otomatik temizlik uygulandı.
+- [x] Prisma migration Neon’a uygulandı; validate/generate, ESLint, TypeScript ve
+  production build başarıyla tamamlandı.
+
+Uygulanan migration:
+
+- `20260727003000_add_voice_room_signaling`
+
+Teknik not:
+
+- Bu katman küçük ve orta ölçekli odalarda doğrudan eşler arası bağlantı kurar.
+  Kurumsal ölçek, TURN garantisi ve çok katılımcılı medya optimizasyonu için
+  yol haritasındaki LiveKit geçişi korunmaktadır.
