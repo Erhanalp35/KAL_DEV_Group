@@ -26,6 +26,10 @@ anahtarları kaynak koduna eklemeyin.
 - `TRUST_PROXY_HEADERS`: Yalnızca kontrol ettiğiniz reverse proxy
   `x-forwarded-for` başlığını güvenilir biçimde yeniden yazıyorsa `true` yapın.
 
+Coolify dağıtımında Compose dosyası platformun `COOLIFY_FQDN` ve `COOLIFY_URL`
+değerlerini çalışma ortamına aktarır. Kayıt güvenliği Coolify'ın yönettiği
+reverse proxy başlığını bu işaret üzerinden otomatik olarak tanır.
+
 Güçlü bir `AUTH_SECRET` üretmek için aşağıdaki komutu çalıştırabilirsiniz:
 
 ```powershell

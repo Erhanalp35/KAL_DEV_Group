@@ -458,3 +458,22 @@ Durum: **Doğrulandı**
 - [x] Gerçek form ile hesap oluşturuldu, Resend doğrulama e-postasını kabul etti
   ve geçici doğrulama hesapları Neon’dan temizlendi.
 - [x] ESLint, TypeScript ve production build başarıyla tamamlandı.
+
+## 27 Temmuz 2026 — Coolify kayıt güvenliği proxy düzeltmesi
+
+Durum: **Doğrulandı**
+
+- [x] Google girişinden farklı olarak normal kaydın istemci IP hash kontrolünde
+  durduğu tespit edildi.
+- [x] Coolify'ın yönettiği reverse proxy, platformun `COOLIFY_FQDN` ve
+  `COOLIFY_URL` işaretleri üzerinden güvenilir olarak tanımlandı.
+- [x] Coolify Docker Compose yapılandırması bu iki platform değişkenini uygulama
+  çalışma ortamına aktaracak şekilde güncellendi.
+- [x] `x-forwarded-for` içindeki IPv4 portu ve köşeli parantezli IPv6 biçimleri
+  güvenli biçimde ayrıştırılıyor.
+- [x] Yerel geliştirmede boş süreç ortamı yüzünden kayıt akışının durmaması için
+  yalnızca development ortamında kullanılan sabit IP hash anahtarı eklendi.
+- [x] Production ortamında gerçek `AUTH_SECRET` zorunluluğu korundu.
+- [x] Localhost kayıt güvenlik kontrolü doğru `409` iş kuralı yanıtına kadar
+  ilerletilerek doğrulandı.
+- [x] ESLint, TypeScript ve production build kalite kapıları başarıyla geçti.

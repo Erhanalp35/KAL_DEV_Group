@@ -38,6 +38,13 @@ TRUSTED_PROXY_PROVIDER=none
 TRUST_PROXY_HEADERS=false
 ```
 
+Docker Compose yapılandırması Coolify'ın `COOLIFY_FQDN` ve `COOLIFY_URL`
+değerlerini uygulamaya aktarır. Böylece Coolify'ın yönettiği Traefik/Caddy
+reverse proxy üzerinden gelen güvenilir `x-forwarded-for` istemci adresi kayıt
+güvenliği için otomatik olarak kullanılabilir. Özel bir proxy kullanıyorsanız
+bu otomatik algılama yerine `TRUST_PROXY_HEADERS=true` değerini yalnızca proxy
+başlığı güvenilir biçimde yeniden yazıyorsa etkinleştirin.
+
 Parola ve API anahtarlarını GitHub değişkenlerine veya repodaki dosyalara
 yazma. Bunları yalnızca Coolify’ın kilitli ortam değişkeni alanında sakla.
 
