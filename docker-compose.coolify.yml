@@ -1,0 +1,42 @@
+services:
+  kaldev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL zorunludur}
+      DIRECT_URL: ${DIRECT_URL:?DIRECT_URL zorunludur}
+      AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET zorunludur}
+      AUTH_URL: ${AUTH_URL:?AUTH_URL zorunludur}
+      AUTH_TRUST_HOST: ${AUTH_TRUST_HOST:-true}
+      APP_URL: ${APP_URL:?APP_URL zorunludur}
+      INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      TRUSTED_PROXY_PROVIDER: ${TRUSTED_PROXY_PROVIDER:-none}
+      TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-false}
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      R2_BUCKET_NAME: ${R2_BUCKET_NAME:-}
+      R2_PUBLIC_BASE_URL: ${R2_PUBLIC_BASE_URL:-}
+      LIVEKIT_URL: ${LIVEKIT_URL:-}
+      NEXT_PUBLIC_LIVEKIT_URL: ${NEXT_PUBLIC_LIVEKIT_URL:-}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-}
+    expose:
+      - "3000"
+    volumes:
+      - kaldev_uploads:/app/public/uploads
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget --quiet --tries=1 --spider http://127.0.0.1:3000/ || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+volumes:
+  kaldev_uploads:

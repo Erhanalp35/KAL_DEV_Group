@@ -1,0 +1,13 @@
+.git
+.github
+.next
+node_modules
+generated
+coverage
+.env
+.env.*
+!.env.example
+*.log
+*.tsbuildinfo
+neon.txt
+docs

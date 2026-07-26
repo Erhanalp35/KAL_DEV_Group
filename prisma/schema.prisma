@@ -1,0 +1,725 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RoleType {
+  GAME_DEVELOPER
+  FRONTEND_DEVELOPER
+  BACKEND_DEVELOPER
+  UI_DESIGNER
+  UX_DESIGNER
+  THREE_D_ARTIST
+  TWO_D_ARTIST
+  SOUND_DESIGNER
+  MUSICIAN
+  GAME_DESIGNER
+  LEVEL_DESIGNER
+  WRITER
+  TESTER
+}
+
+enum ProjectStatus {
+  DRAFT
+  RECRUITING
+  IN_DEVELOPMENT
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum ProjectVisibility {
+  PUBLIC
+  UNLISTED
+  PRIVATE
+}
+
+enum ProjectRoleType {
+  GAME_DEVELOPER
+  FRONTEND_DEVELOPER
+  BACKEND_DEVELOPER
+  FULLSTACK_DEVELOPER
+  GAME_DESIGNER
+  LEVEL_DESIGNER
+  UI_UX_DESIGNER
+  THREE_D_ARTIST
+  TWO_D_ARTIST
+  ANIMATOR
+  SOUND_DESIGNER
+  MUSICIAN
+  WRITER
+  PRODUCER
+  QA_TESTER
+  COMMUNITY_MANAGER
+  OTHER
+}
+
+enum ExperienceLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+  ANY
+}
+
+enum WorkType {
+  REMOTE
+  HYBRID
+  ON_SITE
+  FLEXIBLE
+}
+
+enum CommitmentType {
+  HOBBY
+  PART_TIME
+  FULL_TIME
+  FLEXIBLE
+}
+
+enum ProjectApplicationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+
+enum ProjectMemberRole {
+  OWNER
+  MANAGER
+  MEMBER
+}
+
+enum PlatformRole {
+  USER
+  MODERATOR
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  DEACTIVATION_PENDING
+  SUSPENDED
+  DELETED
+}
+
+enum ProfileVisibility {
+  PUBLIC
+  MEMBERS_ONLY
+  PRIVATE
+}
+
+enum MessagePermission {
+  REQUESTS
+  FOLLOWING
+  NOBODY
+}
+
+enum ThemePreference {
+  SYSTEM
+  DARK
+  LIGHT
+}
+
+enum MediaAssetKind {
+  AVATAR
+  BANNER
+  PROJECT_IMAGE
+  POST_IMAGE
+  MESSAGE_ATTACHMENT
+}
+
+enum NotificationType {
+  APPLICATION_RECEIVED
+  APPLICATION_ACCEPTED
+  APPLICATION_REJECTED
+  PROJECT_INVITE
+  COMMENT
+  REACTION
+  FOLLOW
+  MESSAGE
+  MODERATION
+  SYSTEM
+}
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+enum ConversationType {
+  DIRECT
+  GROUP
+}
+
+enum MessageRequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+enum VoiceRoomPrivacy {
+  PUBLIC
+  PASSWORD
+  INVITE_ONLY
+}
+
+enum FeaturedAwardSlot {
+  WEEKLY_GAME
+  WEEKLY_DESIGN
+  YEARLY_GAME
+  YEARLY_DESIGN
+}
+
+enum ProjectKind {
+  GAME
+  DESIGN
+}
+
+enum ShowcaseType {
+  GAME
+  DESIGN
+}
+
+enum ShowcaseReactionType {
+  LIKE
+  DISLIKE
+}
+
+model User {
+  id                          String                     @id @default(cuid())
+  email                       String                     @unique @db.VarChar(320)
+  emailVerified               DateTime?
+  passwordHash                String                     @db.VarChar(60)
+  username                    String                     @unique @db.VarChar(24)
+  displayName                 String                     @db.VarChar(80)
+  kalCode                     String                     @unique @db.VarChar(12)
+  avatarUrl                   String?                    @db.VarChar(2048)
+  bannerUrl                   String?                    @db.VarChar(2048)
+  bio                         String?                    @db.Text
+  location                    String?                    @db.VarChar(120)
+  websiteUrl                  String?                    @db.VarChar(2048)
+  portfolioUrl                String?                    @db.VarChar(2048)
+  githubUrl                   String?                    @db.VarChar(2048)
+  skills                      String[]                   @default([])
+  tools                       String[]                   @default([])
+  school                      String?                    @db.VarChar(160)
+  grade                       String?                    @db.VarChar(32)
+  name                        String?                    @db.VarChar(80)
+  image                       String?                    @db.VarChar(2048)
+  platformRole                PlatformRole               @default(USER)
+  accountStatus               AccountStatus              @default(ACTIVE)
+  deletionRequestedAt         DateTime?
+  deletionScheduledAt         DateTime?
+  createdAt                   DateTime                   @default(now())
+  updatedAt                   DateTime                   @updatedAt
+  accounts                    Account[]
+  sessions                    Session[]
+  roles                       UserRole[]
+  registrations               AccountRegistration[]
+  projects                    Project[]
+  projectApplications         ProjectApplication[]       @relation("ApplicationApplicant")
+  reviewedProjectApplications ProjectApplication[]       @relation("ApplicationReviewer")
+  projectMemberships          ProjectMember[]
+  settings                    UserSettings?
+  links                       UserLink[]
+  mediaAssets                 MediaAsset[]
+  following                   UserFollow[]               @relation("UserFollowing")
+  followers                   UserFollow[]               @relation("UserFollowers")
+  blocksInitiated             UserBlock[]                @relation("UserBlocker")
+  blocksReceived              UserBlock[]                @relation("UserBlocked")
+  notifications               Notification[]             @relation("NotificationRecipient")
+  notificationActions         Notification[]             @relation("NotificationActor")
+  friendshipsSent             Friendship[]               @relation("FriendshipRequester")
+  friendshipsReceived         Friendship[]               @relation("FriendshipAddressee")
+  conversationsCreated        Conversation[]             @relation("ConversationCreator")
+  conversationMemberships     ConversationMember[]
+  messages                    Message[]
+  communityPosts              CommunityPost[]
+  voiceRoomsCreated           VoiceRoom[]                @relation("VoiceRoomOwner")
+  voiceRoomParticipants       VoiceRoomParticipant[]
+  featuredAwardSelections     FeaturedAward[]            @relation("FeaturedAwardEditor")
+  featuredAwardParticipations FeaturedAwardParticipant[]
+  showcaseEntries             ShowcaseEntry[]            @relation("ShowcaseCreator")
+  showcaseContributions       ShowcaseContributor[]
+  showcaseReactions           ShowcaseReaction[]
+  showcaseComments            ShowcaseComment[]
+
+  @@index([createdAt])
+  @@index([accountStatus])
+  @@index([platformRole])
+}
+
+model Notification {
+  id             String           @id @default(cuid())
+  recipientId    String
+  actorId        String?
+  type           NotificationType
+  title          String           @db.VarChar(120)
+  body           String           @db.VarChar(300)
+  href           String?          @db.VarChar(500)
+  metadata       Json?
+  idempotencyKey String           @unique @db.VarChar(191)
+  isRead         Boolean          @default(false)
+  readAt         DateTime?
+  createdAt      DateTime         @default(now())
+  recipient      User             @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  actor          User?            @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([recipientId, isRead, createdAt])
+  @@index([recipientId, createdAt])
+  @@index([actorId])
+}
+
+model UserSettings {
+  id                   String            @id @default(cuid())
+  userId               String            @unique
+  profileVisibility    ProfileVisibility @default(PUBLIC)
+  messagePermission    MessagePermission @default(REQUESTS)
+  theme                ThemePreference   @default(SYSTEM)
+  showOnlineStatus     Boolean           @default(true)
+  showActivity         Boolean           @default(true)
+  notifyApplications   Boolean           @default(true)
+  notifyProjectInvites Boolean           @default(true)
+  notifyComments       Boolean           @default(true)
+  notifyReactions      Boolean           @default(true)
+  notifyFollows        Boolean           @default(true)
+  notifyMessages       Boolean           @default(true)
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+  user                 User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model UserLink {
+  id        String   @id @default(cuid())
+  userId    String
+  label     String   @db.VarChar(40)
+  url       String   @db.VarChar(2048)
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, position])
+}
+
+model MediaAsset {
+  id           String         @id @default(cuid())
+  ownerId      String
+  kind         MediaAssetKind
+  objectKey    String         @unique @db.VarChar(512)
+  originalName String         @db.VarChar(255)
+  contentType  String         @db.VarChar(120)
+  sizeBytes    Int
+  publicUrl    String?        @db.VarChar(2048)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  owner        User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, kind, createdAt])
+}
+
+model UserFollow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+  follower    User     @relation("UserFollowing", fields: [followerId], references: [id], onDelete: Cascade)
+  following   User     @relation("UserFollowers", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+  @@index([followingId, createdAt])
+  @@index([followerId, createdAt])
+}
+
+model UserBlock {
+  id        String   @id @default(cuid())
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+  blocker   User     @relation("UserBlocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked   User     @relation("UserBlocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId])
+}
+
+model Project {
+  id               String            @id @default(cuid())
+  title            String            @db.VarChar(80)
+  slug             String            @unique @db.VarChar(120)
+  shortDescription String            @db.VarChar(180)
+  description      String            @db.Text
+  kind             ProjectKind       @default(GAME)
+  status           ProjectStatus     @default(DRAFT)
+  visibility       ProjectVisibility @default(PRIVATE)
+  engine           String            @db.VarChar(40)
+  category         String            @db.VarChar(40)
+  genres           String[]          @default([])
+  platforms        String[]          @default([])
+  teamSize         Int               @default(1)
+  maxTeamSize      Int
+  ownerId          String
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  publishedAt      DateTime?
+  owner            User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  roles            ProjectRole[]
+  members          ProjectMember[]
+  showcaseEntry    ShowcaseEntry?
+
+  @@index([ownerId, updatedAt])
+  @@index([visibility, status, updatedAt])
+  @@index([engine])
+  @@index([category])
+}
+
+model Friendship {
+  id          String           @id @default(cuid())
+  requesterId String
+  addresseeId String
+  status      FriendshipStatus @default(PENDING)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  requester   User             @relation("FriendshipRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  addressee   User             @relation("FriendshipAddressee", fields: [addresseeId], references: [id], onDelete: Cascade)
+
+  @@unique([requesterId, addresseeId])
+  @@index([addresseeId, status, createdAt])
+  @@index([requesterId, status, createdAt])
+}
+
+model Conversation {
+  id            String               @id @default(cuid())
+  type          ConversationType
+  title         String?              @db.VarChar(80)
+  description   String?              @db.VarChar(240)
+  avatarUrl     String?              @db.VarChar(2048)
+  creatorId     String
+  requestStatus MessageRequestStatus @default(ACCEPTED)
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  creator       User                 @relation("ConversationCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  members       ConversationMember[]
+  messages      Message[]
+
+  @@index([creatorId, updatedAt])
+  @@index([type, updatedAt])
+}
+
+model ConversationMember {
+  id             String       @id @default(cuid())
+  conversationId String
+  userId         String
+  joinedAt       DateTime     @default(now())
+  lastReadAt     DateTime?
+  isAdmin        Boolean      @default(false)
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@index([userId, joinedAt])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  senderId       String
+  content        String       @db.Text
+  attachmentUrl  String?      @db.VarChar(2048)
+  clientNonce    String?      @unique @db.VarChar(64)
+  createdAt      DateTime     @default(now())
+  editedAt       DateTime?
+  deletedAt      DateTime?
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@index([senderId, createdAt])
+}
+
+model CommunityPost {
+  id        String    @id @default(cuid())
+  authorId  String
+  content   String    @db.Text
+  imageUrl  String?   @db.VarChar(2048)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+  author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([deletedAt, createdAt])
+  @@index([authorId, createdAt])
+}
+
+model VoiceRoom {
+  id           String                 @id @default(cuid())
+  ownerId      String
+  title        String                 @db.VarChar(80)
+  description  String?                @db.VarChar(220)
+  privacy      VoiceRoomPrivacy       @default(PUBLIC)
+  passwordHash String?                @db.VarChar(60)
+  capacity     Int                    @default(12)
+  isActive     Boolean                @default(true)
+  createdAt    DateTime               @default(now())
+  closedAt     DateTime?
+  owner        User                   @relation("VoiceRoomOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  participants VoiceRoomParticipant[]
+
+  @@index([isActive, createdAt])
+  @@index([ownerId, isActive])
+}
+
+model VoiceRoomParticipant {
+  id       String    @id @default(cuid())
+  roomId   String
+  userId   String
+  joinedAt DateTime  @default(now())
+  lastSeenAt DateTime @default(now())
+  leftAt   DateTime?
+  isActive Boolean   @default(true)
+  isMuted  Boolean   @default(false)
+  cameraOn Boolean   @default(false)
+  screenOn Boolean   @default(false)
+  room     VoiceRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([roomId, isActive])
+  @@index([userId, isActive])
+  @@index([isActive, lastSeenAt])
+}
+
+model FeaturedAward {
+  id              String                     @id @default(cuid())
+  slot            FeaturedAwardSlot          @unique
+  title           String                     @db.VarChar(100)
+  description     String                     @db.VarChar(300)
+  period          String                     @db.VarChar(40)
+  coverUrl        String?                    @db.VarChar(2048)
+  rating          String                     @default("5.0") @db.VarChar(8)
+  likes           String                     @default("0") @db.VarChar(16)
+  comments        String                     @default("0") @db.VarChar(16)
+  views           String                     @default("0") @db.VarChar(16)
+  editorId        String?
+  showcaseEntryId String?
+  updatedAt       DateTime                   @updatedAt
+  editor          User?                      @relation("FeaturedAwardEditor", fields: [editorId], references: [id], onDelete: SetNull)
+  showcaseEntry   ShowcaseEntry?             @relation(fields: [showcaseEntryId], references: [id], onDelete: SetNull)
+  participants    FeaturedAwardParticipant[]
+
+  @@index([updatedAt])
+  @@index([showcaseEntryId])
+}
+
+model FeaturedAwardParticipant {
+  id       String        @id @default(cuid())
+  awardId  String
+  userId   String
+  position Int           @default(0)
+  award    FeaturedAward @relation(fields: [awardId], references: [id], onDelete: Cascade)
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([awardId, userId])
+  @@index([userId])
+}
+
+model ShowcaseEntry {
+  id           String                @id @default(cuid())
+  title        String                @db.VarChar(100)
+  slug         String                @unique @db.VarChar(140)
+  summary      String                @db.VarChar(220)
+  description  String                @db.Text
+  type         ShowcaseType
+  coverUrl     String                @db.VarChar(2048)
+  demoUrl      String?               @db.VarChar(2048)
+  creatorId    String
+  projectId    String?               @unique
+  isPublished  Boolean               @default(true)
+  publishedAt  DateTime              @default(now())
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+  creator      User                  @relation("ShowcaseCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  project      Project?              @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  contributors ShowcaseContributor[]
+  reactions    ShowcaseReaction[]
+  comments     ShowcaseComment[]
+  awards       FeaturedAward[]
+
+  @@index([type, isPublished, publishedAt])
+  @@index([creatorId, createdAt])
+}
+
+model ShowcaseContributor {
+  id       String        @id @default(cuid())
+  entryId  String
+  userId   String
+  position Int           @default(0)
+  entry    ShowcaseEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([entryId, userId])
+  @@index([userId])
+}
+
+model ShowcaseReaction {
+  id        String               @id @default(cuid())
+  entryId   String
+  userId    String
+  type      ShowcaseReactionType
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+  entry     ShowcaseEntry        @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([entryId, userId])
+  @@index([entryId, type])
+  @@index([userId, createdAt])
+}
+
+model ShowcaseComment {
+  id        String        @id @default(cuid())
+  entryId   String
+  authorId  String
+  content   String        @db.VarChar(1000)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  deletedAt DateTime?
+  entry     ShowcaseEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  author    User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([entryId, authorId])
+  @@index([entryId, deletedAt, createdAt])
+  @@index([authorId, createdAt])
+}
+
+model ProjectRole {
+  id               String               @id @default(cuid())
+  projectId        String
+  title            String               @db.VarChar(80)
+  roleType         ProjectRoleType
+  description      String               @db.VarChar(220)
+  requirements     String               @db.Text
+  responsibilities String               @db.Text
+  experienceLevel  ExperienceLevel      @default(ANY)
+  workType         WorkType             @default(REMOTE)
+  commitment       CommitmentType       @default(HOBBY)
+  openings         Int
+  filledOpenings   Int                  @default(0)
+  isOpen           Boolean              @default(true)
+  closedByCapacity Boolean              @default(false)
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  closedAt         DateTime?
+  project          Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  applications     ProjectApplication[]
+  members          ProjectMember[]
+
+  @@index([projectId, isOpen])
+  @@index([isOpen, createdAt])
+  @@index([roleType])
+  @@index([experienceLevel])
+  @@index([workType])
+  @@index([commitment])
+}
+
+model ProjectApplication {
+  id                String                   @id @default(cuid())
+  roleId            String
+  applicantId       String
+  message           String                   @db.Text
+  portfolioUrl      String?                  @db.VarChar(2048)
+  experienceSummary String                   @db.Text
+  status            ProjectApplicationStatus @default(PENDING)
+  createdAt         DateTime                 @default(now())
+  updatedAt         DateTime                 @updatedAt
+  reviewedAt        DateTime?
+  reviewedById      String?
+  role              ProjectRole              @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  applicant         User                     @relation("ApplicationApplicant", fields: [applicantId], references: [id], onDelete: Cascade)
+  reviewedBy        User?                    @relation("ApplicationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([roleId, status])
+  @@index([applicantId, status])
+  @@index([status, createdAt])
+  @@index([reviewedById])
+}
+
+model ProjectMember {
+  id          String            @id @default(cuid())
+  projectId   String
+  userId      String
+  roleId      String?
+  displayRole String            @db.VarChar(80)
+  memberRole  ProjectMemberRole @default(MEMBER)
+  joinedAt    DateTime          @default(now())
+  leftAt      DateTime?
+  isActive    Boolean           @default(true)
+  project     Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role        ProjectRole?      @relation(fields: [roleId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, isActive])
+  @@index([userId, isActive])
+  @@index([roleId])
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model UserRole {
+  id        String   @id @default(cuid())
+  userId    String
+  role      RoleType
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, role])
+  @@index([role])
+}
+
+model AccountRegistration {
+  id        String   @id @default(cuid())
+  ipHash    String   @db.Char(64)
+  userId    String?  @unique
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([ipHash, createdAt])
+}

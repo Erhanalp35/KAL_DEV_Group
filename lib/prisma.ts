@@ -1,0 +1,28 @@
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "@/generated/prisma/client";
+
+const globalForPrisma = globalThis as unknown as {
+  prisma?: PrismaClient;
+};
+
+export class DatabaseConfigurationError extends Error {
+  constructor() {
+    super("Veritabanı bağlantısı yapılandırılmamış.");
+    this.name = "DatabaseConfigurationError";
+  }
+}
+
+export function getPrisma() {
+  const connectionString = process.env.DATABASE_URL;
+
+  if (!connectionString) {
+    throw new DatabaseConfigurationError();
+  }
+
+  if (!globalForPrisma.prisma) {
+    const adapter = new PrismaPg({ connectionString });
+    globalForPrisma.prisma = new PrismaClient({ adapter });
+  }
+
+  return globalForPrisma.prisma;
+}

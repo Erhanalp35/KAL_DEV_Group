@@ -1,0 +1,350 @@
+# KAL DEV — Tam Platform V1 Yol Haritası
+
+> Bu belge projenin yaşayan durum kaydıdır. Her geliştirme çalışmasının başında
+> okunur; aşama, doğrulama ve sıradaki işlem bilgileri çalışma sonunda güncellenir.
+
+## Güncel durum
+
+| Alan | Değer |
+| --- | --- |
+| Güncel aşama | Aşama 1 ve Aşama 3 — Profil/ayarlar ile bildirim temeli |
+| Durum | Devam Ediyor |
+| Sıradaki işlem | R2 yükleme akışını ve proje başvuru bildirimlerini tamamlamak |
+| Son güncelleme | 26 Temmuz 2026 |
+| Son kalite kapısı | 26 Temmuz 2026: Prisma validate, ESLint, TypeScript ve production build başarılı |
+
+## Durum anahtarı
+
+- `Bekliyor`: Çalışma henüz başlamadı.
+- `Devam Ediyor`: Uygulama sürüyor.
+- `Doğrulanıyor`: Kod tamamlandı; test ve kabul kontrolleri sürüyor.
+- `Tamamlandı`: Kabul ölçütleri ve kalite kapıları geçti.
+- `Engelli`: Kullanıcı veya harici servis işlemi gerekiyor.
+
+## Mevcut ürün envanteri
+
+| Sistem | Durum | Not |
+| --- | --- | --- |
+| Landing page | Tamamlandı | Premium navbar, komut paleti, hero, neden ve ödül vitrini mevcut |
+| Kimlik doğrulama | Tamamlandı | Auth.js Credentials, JWT, Neon, Prisma, bcrypt ve KD kodu mevcut |
+| Uygulama kabuğu | Tamamlandı | Korumalı `/app`, masaüstü ve mobil navigasyon mevcut |
+| Projeler | Tamamlandı | CRUD, slug, görünürlük, durum, filtre ve sayfalama mevcut |
+| Ekip ve başvurular | Tamamlandı | İlan, başvuru, kabul/ret, kontenjan ve üyelik transaction’ları mevcut |
+| Profil ve ayarlar | Devam Ediyor | Profil, gizlilik, takip/engel ve hesap kapatma çalışıyor; R2 bekliyor |
+| Bildirimler | Devam Ediyor | Kalıcı model, sayaç ve takip bildirimi çalışıyor |
+| Topluluk | Bekliyor | Uygulama sayfası yer tutucu |
+| Mesajlaşma | Bekliyor | Uygulama sayfası yer tutucu |
+| Sesli odalar | Bekliyor | Uygulama sayfası yer tutucu |
+| Rozetler ve arama | Bekliyor | Veri modeli bulunmuyor |
+| Admin ve moderasyon | Bekliyor | Veri modeli ve rotalar bulunmuyor |
+
+## Aşama planı
+
+| No | Aşama | Durum | Tamamlanma ölçütü |
+| --- | --- | --- | --- |
+| 0 | Güvenlik ve proje yönetimi temeli | Devam Ediyor | Belgeler, test altyapısı, secret rotasyonu, başlangıç regresyon testleri |
+| 1 | Kullanıcı, profil, ayarlar ve medya | Devam Ediyor | Profil, R2 medya, takip/engel, gizlilik ve hesap silme |
+| 2 | Proje ve takım sistemini tamamlama | Bekliyor | Medya/etkileşimler, davetler ve eksiksiz takım yönetimi |
+| 3 | Bildirim ve etkinlik altyapısı | Devam Ediyor | Kalıcı, idempotent ve tercih kontrollü bildirimler |
+| 4 | Topluluk sistemi | Bekliyor | Gönderi, yorum, tepki, paylaşım, kayıt ve raporlama |
+| 5 | Gerçek zamanlı mesajlaşma | Bekliyor | WebSocket servisi, mesaj istekleri, DM/grup ve okundu bilgisi |
+| 6 | Canlı sesli odalar | Bekliyor | LiveKit tabanlı gerçek oda ve moderasyon akışları |
+| 7 | Rozetler, arama ve dashboard | Bekliyor | Gerçek verili dashboard, arama ve doğrulanabilir rozetler |
+| 8 | Admin ve moderasyon | Bekliyor | RBAC, raporlar, yaptırımlar ve denetim kayıtları |
+| 9 | V1 kalite ve yayın hazırlığı | Bekliyor | Uçtan uca testler, performans, güvenlik ve yayın kararı |
+
+## Aşama 0 kontrol listesi
+
+- [x] Mevcut rotalar, Prisma şeması ve bileşen yapısı incelendi.
+- [x] Başlangıç ESLint, TypeScript ve production build kontrolleri geçti.
+- [x] Yaşayan yol haritası oluşturuldu.
+- [x] README gerçek proje kurulumu ve mimarisiyle güncellendi.
+- [x] `.env.example` güvenli ve eksiksiz değişken listesiyle oluşturuldu.
+- [ ] Vitest birim/servis test altyapısı kuruldu.
+- [ ] Playwright kritik kullanıcı akışı altyapısı kuruldu.
+- [ ] Mevcut auth, proje ve ekip kuralları regresyon testleriyle güvenceye alındı.
+- [ ] Büyük CSS ve server-action dosyaları davranış korunarak sınırlandırıldı.
+- [ ] Neon veritabanı parolası kullanıcı tarafından yenilendi.
+- [ ] `AUTH_SECRET` yenilendi ve eski oturumların kapanacağı doğrulandı.
+
+Test bağımlılıklarının kurulumu üç kez denendi; paket kaynağı bağlantısı zaman
+aşımına uğradığı için Vitest ve Playwright kurulumu engelli durumdadır.
+
+## Aşama 1 ilerlemesi
+
+- [x] Profil düzenleme ve güncel Auth.js kullanıcısını veritabanından okuma
+- [x] Herkese açık kullanıcı profili
+- [x] Kullanıcı dizini ve arama
+- [x] Takip etme, takibi bırakma, engelleme ve engeli kaldırma
+- [x] Profil görünürlüğü ve mesaj izni tercihleri
+- [x] Bildirim tercihleri
+- [x] 14 günlük hesap silme isteği ve iptal akışı
+- [x] Medya metadata modeli
+- [ ] Cloudflare R2 imzalı yükleme ve sahiplik kontrollü silme
+- [ ] Süresi dolan hesapları anonimleştiren bakım komutu
+
+## Aşama 3 ilerlemesi
+
+- [x] Kalıcı bildirim modeli ve idempotency anahtarı
+- [x] Tekil ve toplu okundu işlemleri
+- [x] Uygulama üst çubuğunda okunmamış sayaç
+- [x] Kullanıcı tercihlerini uygulayan bildirim servisi
+- [x] Takip bildirimi
+- [x] Başvuru oluşturma, kabul ve ret bildirimleri
+- [ ] Davet, yorum, tepki, mesaj ve moderasyon olayları
+
+## Güvenlik engelleri
+
+1. Neon veritabanı parolası daha önce sohbet içinde paylaşıldı. Neon panelinden
+   yenilenmesi ve hem `DATABASE_URL` hem `DIRECT_URL` değerlerinin güncellenmesi
+   gerekir. Bu işlem uygulama kodundan güvenli biçimde yapılamaz.
+2. `AUTH_SECRET` yenilendiğinde mevcut JWT oturumları geçersiz olur. Yenileme
+   kontrollü bir bakım adımı olarak yapılmalıdır.
+3. Gerçek anahtarlar yalnızca `.env` veya dağıtım platformunun secret
+   yönetiminde tutulmalıdır.
+
+## Sabit teknik kararlar
+
+- Yapı: Next.js App Router, TypeScript strict, Tailwind CSS, Prisma ve Neon.
+- Kullanıcıya görünen bütün metinler Türkçe ve UTF-8 olacaktır.
+- Medya: Cloudflare R2; metadata ve sahiplik Neon PostgreSQL.
+- Mesajlaşma: Ayrı Node WebSocket servisi; PostgreSQL kalıcı veri kaynağı.
+- Sesli odalar: LiveKit Cloud.
+- Özel mesajlar: Takip edilmeyen kullanıcılar için mesaj isteği.
+- Hesap silme: 14 günlük geri alma süresi, ardından kişisel veri anonimleştirme.
+- V1 dışı: AI, marketplace, blog/wiki, jam/turnuva, OAuth sağlayıcıları ve 2FA.
+- Yayın hedefi: Şimdilik yerel; production altyapısı Aşama 9'da seçilecek.
+
+## Kalite kapısı
+
+Her aşama şu kontroller geçmeden `Tamamlandı` olamaz:
+
+1. Yetki ve veri görünürlüğü testleri
+2. Türkçe metin ve erişilebilirlik kontrolü
+3. Responsive masaüstü/mobil kontrolü
+4. `npm.cmd run lint`
+5. `npm.cmd run typecheck`
+6. `npm.cmd run test`
+7. İlgili Playwright senaryoları
+8. `npm.cmd run build`
+9. Migration varsa `prisma validate`, migration incelemesi ve deploy
+
+## Doğrulama geçmişi
+
+| Tarih | Aşama | Sonuç |
+| --- | --- | --- |
+| 26 Temmuz 2026 | Başlangıç | ESLint, TypeScript ve Next.js production build başarılı |
+| 26 Temmuz 2026 | Profil ve gizlilik | Neon migration uygulandı; ESLint, TypeScript ve build başarılı |
+| 26 Temmuz 2026 | Bildirim temeli | Neon migration uygulandı; ESLint ve TypeScript başarılı |
+| 26 Temmuz 2026 | Başvuru bildirimleri | Oluşturma, kabul ve ret olayları idempotent bildirim servisine bağlandı |
+| 26 Temmuz 2026 | Toplu doğrulama | Prisma validate, ESLint, TypeScript ve production build başarılı |
+| 26 Temmuz 2026 | Prisma geliştirme sunucusu | Eski istemci belleği temizlenerek sunucu yeniden başlatıldı; `bannerUrl` çalışma zamanı hatası giderildi |
+| 26 Temmuz 2026 | Oturum dayanıklılığı | Veritabanında bulunmayan eski JWT oturumlarının `/app` ve `/giris` arasında yönlendirme döngüsü oluşturması engellendi |
+| 26 Temmuz 2026 | Hata sonrası doğrulama | `/giris` HTTP 200, Prisma hatası yok; ESLint, TypeScript ve production build başarılı |
+| 26 Temmuz 2026 | Sosyal ve moderasyon temeli | Arkadaşlık, özel/grup mesajları, moderatör topluluk yayınları, sesli oda metadata'sı ve vitrin yönetimi migration'ı Neon'a uygulandı |
+| 26 Temmuz 2026 | Sosyal ve moderasyon doğrulaması | Prisma validate/generate, ESLint, TypeScript ve production build başarılı |
+| 26 Temmuz 2026 | Temiz geliştirme sunucusu | Güncel Prisma istemcisiyle localhost yeniden başlatıldı; `/` HTTP 200 ve `/app` oturum koruması doğrulandı |
+| 26 Temmuz 2026 | Son kalite kapısı | ESLint, TypeScript ve production build yeniden çalıştırıldı; üçü de başarılı |
+| 26 Temmuz 2026 | Tamamlanmış eser vitrini | Oyun/tasarım eserleri, gerçek oylar, yorumlar, sabit oranlı görsel yükleme ve ödül bağlantıları Neon migration ile eklendi |
+| 26 Temmuz 2026 | Landing araması | Ctrl+K yalnızca yayınlanmış oyun/tasarımları yakınlık sırasıyla arayacak ve gerçek detay sayfalarına gidecek şekilde tamamlandı |
+| 26 Temmuz 2026 | Vitrin katılımcı düzeltmesi | Hatalı yazılmış KD kodunun oluşturduğu sıfır katılımcı kaydı düzeltildi; yeni akışta katılımcılar seçilen eserden otomatik alınıyor |
+| 26 Temmuz 2026 | Eser sistemi kalite kapısı | Prisma migration/generate, ESLint, TypeScript, production build ve localhost HTTP kontrolleri başarılı |
+
+## Karar günlüğü
+
+| Tarih | Karar |
+| --- | --- |
+| 26 Temmuz 2026 | Erken beta yerine çekirdek özellikleri tamamlanmış V1 hedeflendi |
+| 26 Temmuz 2026 | Geliştirmenin şimdilik yerel sürdürülmesine karar verildi |
+| 26 Temmuz 2026 | Medya için Cloudflare R2 seçildi |
+| 26 Temmuz 2026 | Mesajlaşma için kendi WebSocket servisi seçildi |
+| 26 Temmuz 2026 | Sesli odalar için LiveKit Cloud seçildi |
+| 26 Temmuz 2026 | Mesaj isteği ve 14 günlük hesap silme politikaları kabul edildi |
+| 26 Temmuz 2026 | Arkadaş ekleme anahtarı olarak mevcut benzersiz 9 haneli KD kodunun kullanılmasına karar verildi |
+| 26 Temmuz 2026 | Moderasyon erişimi yalnızca `MODERATOR` ve `ADMIN` platform rollerine bağlandı; rol atama yalnızca `ADMIN` yetkisinde tutuldu |
+
+## 26 Temmuz 2026 — Sosyal iletişim ve moderasyon paketi
+
+Durum: **Doğrulanıyor**
+
+Tamamlananlar:
+
+- [x] Sunucu tarafında korunan `/app/moderasyon` alanı oluşturuldu.
+- [x] Yönetici hesabın KD koduyla kullanıcıya moderatör/yönetici rolü verebilmesi sağlandı.
+- [x] `INITIAL_ADMIN_EMAIL` ile ilk yöneticinin güvenli biçimde atanması için başlangıç akışı eklendi.
+- [x] Moderatörlere topluluk gönderisi ve görsel bağlantısı yayınlama/silme yetkisi verildi.
+- [x] Haftanın oyunu, haftanın tasarımı, yılın oyunu ve yılın tasarımı landing vitrinleri yönetilebilir hâle getirildi.
+- [x] Vitrin katılımcıları sitedeki kullanıcıların KD kodlarıyla seçilebilir hâle getirildi.
+- [x] Arkadaşlık istekleri, kabul, ret ve arkadaşlıktan çıkarma akışları eklendi.
+- [x] Kabul edilmiş arkadaşlar arasında özel konuşma ve grup konuşması oluşturma akışları eklendi.
+- [x] Kalıcı mesajlar ve yeni mesaj bildirimleri eklendi.
+- [x] Moderatörlerin özel/grup konuşmalarını denetleyip mesajı görünmez kılabilmesi sağlandı.
+- [x] Açık, şifreli ve davetli sesli oda metadata'sı; kapasite, katılma ve ayrılma akışları eklendi.
+- [x] Projelerde 1–6 oyun türü seçilebilmesi sağlandı; eski tek kategori verisi migration sırasında korundu.
+- [x] Prisma migration Neon veritabanına uygulandı.
+- [x] ESLint, TypeScript ve production build başarıyla tamamlandı.
+
+Sıradaki işlemler ve engeller:
+
+- [x] İlk yönetici e-postası `.env.local` içinde tanımlandı ve eşleşen hesap veritabanında `ADMIN` rolüne yükseltildi.
+- [ ] Cloudflare R2 anahtarları sağlandıktan sonra topluluk ve mesaj görselleri URL alanı yerine imzalı dosya yüklemeyle tamamlanacak.
+- [ ] LiveKit Cloud URL, API anahtarı ve secret sağlandıktan sonra gerçek mikrofon, kamera, ekran paylaşımı ve kişiye özel ses seviyesi bağlanacak.
+- [ ] WebSocket servis bağımlılıkları kurulabildiğinde mesajlar sayfa yenilemeden gerçek zamanlı teslim edilecek.
+- [ ] Davetli sesli oda için kullanıcı seçimi ve oda daveti modeli tamamlanacak.
+- [ ] Moderasyon işlemleri değiştirilemez denetim kayıtlarına bağlanacak.
+
+## 26 Temmuz 2026 — Tamamlanmış oyun ve tasarım vitrini
+
+Durum: **Tamamlandı**
+
+- [x] Geliştirme projeleri oyun ve tasarım projesi olarak ayrıldı.
+- [x] Projelerde alana göre birden fazla oyun türü veya tasarım alanı seçimi eklendi.
+- [x] Tamamlanmış oyun/tasarım yayınlama alanı `/app/tamamlananlar` altında oluşturuldu.
+- [x] Tamamlanmış eserlere kapak, açıklama, katılımcı ve isteğe bağlı demo bağlantısı eklendi.
+- [x] Bilgisayardan görsel seçme, 16:9 kırpma ve 1280×720 sabit çıktı akışı eklendi.
+- [x] Yerel geliştirmede görseller `public/uploads/showcase` altında saklanıyor.
+- [x] Kullanıcı başına tek beğeni veya beğenmeme kaydı ve gerçek yorum sistemi eklendi.
+- [x] Topluluk puanı `beğeni / toplam oy × 5` formülüyle gerçek zamanlı hesaplanıyor.
+- [x] Görüntülenme ve sahte etkileşim sayıları vitrinden kaldırıldı.
+- [x] Moderasyon ödül seçimi yalnızca yayınlanmış tamamlanmış eserlerden yapılır hâle getirildi.
+- [x] Ödül kapağı, başlığı, açıklaması ve katılımcıları seçilen eserden otomatik alınır hâle getirildi.
+- [x] `/oyunlar`, `/tasarimlar` ve `/eserler/[slug]` rotaları oluşturuldu.
+- [x] Ctrl+K araması kaydedilmiş oyun/tasarım kayıtlarına ve gerçek rotalara bağlandı.
+
+Not: Yerel dosya saklama geliştirme ortamı içindir. Production yayınında aynı
+arayüz korunarak dosya yazma katmanı Cloudflare R2 imzalı yüklemeye çevrilecektir.
+
+## 26 Temmuz 2026 — Hata düzeltmeleri ve iletişim güvenilirliği
+
+Durum: **Doğrulandı**
+
+- [x] Topluluk gönderisi başarıyla gönderildiğinde metin ve seçilmiş görsel temizleniyor.
+- [x] Topluluk gönderileri yalnızca görselle, yalnızca metinle veya ikisi birlikte yayımlanabiliyor.
+- [x] Tamamlanan eser formundaki katılımcı seçimleri kontrollü alanlara dönüştürüldü.
+- [x] Profil avatarı 1:1, banner görseli 3:1 kırpma ve sabit çıktı ölçüleriyle yüklenebiliyor.
+- [x] Profil araçları aranabilir öneri alanına dönüştürüldü; seçim 20 araçla sınırlandı.
+- [x] Arkadaşlık isteği gönderen kullanıcı için “yanıt bekleniyor” durumu görünür hâle getirildi.
+- [x] Arkadaş olmayan kullanıcılar doğrudan konuşma yerine mesaj isteği gönderiyor.
+- [x] Mesaj isteği kabul edilmeden konuşma ekranına ve mesaj göndermeye erişim engellendi.
+- [x] Mesaj gönderiminde 500 ms sunucu tarafı hız sınırı ve benzersiz istemci anahtarıyla yinelenen kayıt koruması eklendi.
+- [x] Mesaj bildirimi gönderim yanıtını geciktirmemesi için arka plan işine taşındı.
+- [x] Bir kullanıcının bir eserde yalnızca bir etkin yorumu bulunması veritabanı kısıtıyla güvenceye alındı.
+- [x] Ekip arayan fakat açık rolü bulunmayan projelere güvenli varsayılan ilan üretildi.
+- [x] Boşalan sesli odalar son katılımcı ayrıldığında otomatik kapatılıyor.
+- [x] Sesli oda için uygulama yan menüsünü koruyan, katılımcı ve medya kontrollerini gösteren oda ekranı oluşturuldu.
+- [x] Uygulama rota geçişlerinde anlık yükleme iskeleti eklendi.
+- [x] Yeni kayıtlarda e-posta doğrulaması zorunlu hâle getirildi; doğrulanmamış hesaplar oturum açamıyor.
+- [x] Eski kullanıcıların erişimini koruyan migration Neon veritabanına uygulandı.
+
+Harici servis engelleri:
+
+- [ ] Gerçek mikrofon, kamera ve ekran paylaşımı için `LIVEKIT_URL`,
+  `NEXT_PUBLIC_LIVEKIT_URL`, `LIVEKIT_API_KEY` ve `LIVEKIT_API_SECRET`
+  sağlanmalıdır. Oda arayüzü ve yaşam döngüsü hazırdır; medya taşıması bu
+  bilgiler olmadan güvenli biçimde başlatılamaz.
+- [ ] Production doğrulama e-postalarının teslimi için `RESEND_API_KEY` ve
+  doğrulanmış alan adına ait `EMAIL_FROM` sağlanmalıdır. Yerel geliştirmede
+  doğrulama bağlantısı kayıt sonucunda gösterilir.
+
+Uygulanan migration’lar:
+
+- `20260726213000_add_message_requests_and_deduplication`
+- `20260726214500_limit_one_showcase_comment_per_user`
+- `20260726221500_verify_existing_users`
+
+Son kalite kapısı:
+
+- `npm.cmd run lint`: başarılı
+- `npm.cmd run typecheck`: başarılı
+- `npm.cmd run build`: başarılı
+- Landing page localhost kontrolü: HTTP ve DOM doğrulaması başarılı
+
+## 26 Temmuz 2026 — Sesli oda, mesaj ve çalışma zamanı hata paketi
+
+Durum: **Doğrulandı; uzaktan medya taşıması engelli**
+
+- [x] Eski Prisma istemcisini tutan `.next` geliştirme önbelleği temizlendi.
+- [x] Mesaj isteğinde görülen `requestStatus` çalışma zamanı hatası giderildi.
+- [x] Reddedilmiş mesaj isteğinin daha sonra güvenli biçimde yeniden
+  gönderilebilmesi sağlandı.
+- [x] Mesaj formundaki rastgele SSR değeri kaldırılarak hydration ve yinelenen
+  mesaj riski giderildi.
+- [x] Başvuru ve ekip bul sayfaları ortak önbellekli kullanıcı sorgusunu
+  kullanacak şekilde hızlandırıldı.
+- [x] Proje filtrelerindeki yinelenen “Diğer” ve “Henüz Belirlenmedi” React
+  anahtarları kaldırıldı.
+- [x] Haftanın/yılın oyun ve tasarım kapakları kesilmeden, kart sınırları içinde
+  tam görünecek şekilde düzenlendi.
+- [x] Sesli oda çıkışında ekranı bekleten server-action kaldırıldı; kullanıcı
+  anında `/app/sesli-odalar` sayfasına dönüyor.
+- [x] Mikrofon açma/kapatma, kamera ön izlemesi, ekran paylaşımı, mikrofon,
+  kamera ve ses çıkışı seçimi tarayıcı medya API’lerine bağlandı.
+- [x] Seçilen hoparlör/kulaklık için kısa ses çıkışı sınaması eklendi.
+- [x] Oda katılımcılarına 15 saniyelik kalp atışı eklendi.
+- [x] Sekme kapanışında güvenli ayrılma bildirimi eklendi.
+- [x] 45 saniye boyunca kalp atışı alınmayan katılımcılar pasifleşiyor; hiç
+  katılımcısı kalmayan oda otomatik kapanıyor.
+- [x] UTF-8 kaynak taraması tamamlandı; kullanıcı arayüzü kaynaklarında bozuk
+  karakter dizisi veya Unicode değiştirme karakteri bulunmadı.
+- [x] Prisma migration, generate, ESLint, TypeScript ve production build
+  başarılı tamamlandı.
+
+Engel:
+
+- [ ] Farklı kullanıcılar arasında gerçek zamanlı ses, kamera ve ekran
+  aktarımı için LiveKit Cloud bağlantı bilgileri hâlâ eksik. Resmî LiveKit
+  paketlerinin kurulumu iki kez denendi ancak paket kaynağı bağlantısı zaman
+  aşımına uğradı. `LIVEKIT_URL`, `NEXT_PUBLIC_LIVEKIT_URL`,
+  `LIVEKIT_API_KEY` ve `LIVEKIT_API_SECRET` sağlandığında token ve uzak medya
+  katmanı tamamlanacaktır.
+
+## 26 Temmuz 2026 — Landing yönlendirmeleri ve mesajlaşma iyileştirmeleri
+
+Durum: **Doğrulandı**
+
+- [x] Ana sayfadaki “Tüm Ödülleri Gör” düğmesi kaldırıldı.
+- [x] Landing navigasyonundan “Sesli Odalar” kaldırıldı.
+- [x] Landing navigasyonundaki etkin rota belirgin mor yüzey ve
+  `aria-current="page"` ile gösteriliyor.
+- [x] `/topluluk` çağrı düğmesi oturuma göre `/giris` veya `/app/topluluk`
+  rotasına yönleniyor.
+- [x] Sesli odadan ayrılırken oda liste görünümünden anında çıkarılıyor; son
+  katılımcı ayrıldığında oda sunucuda kapatılıyor.
+- [x] Birebir konuşmalarda karşı kullanıcının profil fotoğrafı gösteriliyor.
+- [x] Mesajlara bilgisayardan fotoğraf ekleme ve yalnızca fotoğraf gönderme
+  desteği eklendi.
+- [x] Grup kurucusu grup adını, açıklamasını ve fotoğrafını düzenleyebiliyor;
+  arkadaş ekleyip katılımcı çıkarabiliyor.
+- [x] Grup kurucusu grup mesajlarını, mesaj sahibi ise kendi mesajını
+  kaldırabiliyor.
+- [x] Uygulama yan menüsündeki KAL DEV marka alanı landing sayfasına bağlandı.
+- [x] `20260726233000_add_group_profile_fields` migration’ı Neon veritabanına
+  uygulandı.
+
+Son kalite kapısı:
+
+- `npx.cmd prisma migrate deploy`: başarılı
+- `npx.cmd prisma generate`: başarılı
+- `npm.cmd run lint`: başarılı
+- `npm.cmd run typecheck`: başarılı
+- `npm.cmd run build`: başarılı
+- Landing ve topluluk rotaları tarayıcıda doğrulandı; localhost HTTP 200
+
+## 26 Temmuz 2026 — GitHub ve Coolify yayın hazırlığı
+
+Durum: **GitHub gönderimi hazırlanıyor; Coolify bağlantı bilgisi bekleniyor**
+
+- [x] Proje yerel `main` dalıyla Git deposuna dönüştürüldü.
+- [x] `.env`, Neon notları, geliştirme logları ve yeni kullanıcı yüklemeleri
+  Git dışında bırakıldı.
+- [x] Docker production image ve Coolify Docker Compose tanımı eklendi.
+- [x] Container başlangıcında `prisma migrate deploy` çalışacak şekilde
+  migration kapısı kuruldu.
+- [x] `/app/public/uploads` için kalıcı `kaldev_uploads` hacmi tanımlandı.
+- [x] GitHub Actions üzerinde ESLint, TypeScript ve production build kalite
+  kontrolü eklendi.
+- [x] Coolify ortam değişkenleri, GitHub App ve Auto Deploy kurulumu
+  `docs/COOLIFY_DEPLOYMENT.md` içinde belgelendi.
+- [ ] İlk commit `Erhanalp35/KALDEV` deposuna gönderilecek.
+- [ ] Coolify GitHub App/webhook bağlantısı ve production alan adı sunucuda
+  doğrulanacak.
