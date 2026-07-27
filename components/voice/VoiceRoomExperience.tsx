@@ -186,7 +186,6 @@ export default function VoiceRoomExperience({
 
   const updateVoiceState = useCallback(
     async (targetUserId: string, update: Partial<VoiceParticipant>) => {
-      updateParticipantLocally(targetUserId, update);
       const response = await fetch(`/api/voice-rooms/${roomId}/state`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -194,8 +193,16 @@ export default function VoiceRoomExperience({
       });
 
       if (!response.ok) {
-        setMediaError("Sesli oda ayarı kaydedilemedi.");
+        const body = (await response.json().catch(() => ({}))) as {
+          message?: string;
+        };
+        setMediaError(
+          body.message ?? "Sesli oda ayarı kaydedilemedi.",
+        );
+        return false;
       }
+      updateParticipantLocally(targetUserId, update);
+      return true;
     },
     [roomId, updateParticipantLocally],
   );
@@ -368,7 +375,7 @@ export default function VoiceRoomExperience({
       stream.getAudioTracks().forEach((track) => {
         track.enabled = true;
       });
-      await replaceLocalTrack("audio", stream.getAudioTracks()[0] ?? null);
+      await replaceLocalTrack("audio", stream);
       setMicrophoneOn(true);
       await updateVoiceState(currentUserId, {
         isMuted: false,
@@ -416,7 +423,7 @@ export default function VoiceRoomExperience({
       });
       cameraStreamRef.current = stream;
       setLocalCameraStream(stream);
-      await replaceLocalTrack("camera", stream.getVideoTracks()[0] ?? null);
+      await replaceLocalTrack("camera", stream);
       setCameraOn(true);
       await updateVoiceState(currentUserId, { cameraOn: true });
       await refreshDevices();
@@ -450,15 +457,24 @@ export default function VoiceRoomExperience({
       });
       screenStreamRef.current = stream;
       setLocalScreenStream(stream);
-      await replaceLocalTrack("screen", stream.getVideoTracks()[0] ?? null);
+      await replaceLocalTrack("screen", stream);
       const screenTrack = stream.getVideoTracks()[0];
       screenTrack.addEventListener(
         "ended",
         () => void stopScreenShare(),
         { once: true },
       );
+      const shareAccepted = await updateVoiceState(currentUserId, {
+        screenOn: true,
+      });
+      if (!shareAccepted) {
+        await replaceLocalTrack("screen", null);
+        stream.getTracks().forEach((track) => track.stop());
+        screenStreamRef.current = null;
+        setLocalScreenStream(null);
+        return;
+      }
       setScreenOn(true);
-      await updateVoiceState(currentUserId, { screenOn: true });
     } catch {
       setMediaError("Ekran paylaşımı başlatılamadı.");
     }
@@ -477,7 +493,7 @@ export default function VoiceRoomExperience({
         stream.getAudioTracks().forEach((track) => {
           track.enabled = true;
         });
-        await replaceLocalTrack("audio", stream.getAudioTracks()[0] ?? null);
+        await replaceLocalTrack("audio", stream);
         setMicrophoneOn(true);
         await updateVoiceState(currentUserId, {
           isMuted: false,
@@ -576,19 +592,23 @@ export default function VoiceRoomExperience({
   );
 
   const stageItems = useMemo(() => {
-    const items: StageItem[] = sortedParticipants
-      .filter((participant) => participant.screenOn)
-      .map((participant) => ({
-        id: `screen-${participant.userId}`,
-        participant,
-        kind: "screen" as const,
-      }));
+    const activeScreen = sortedParticipants.find(
+      (participant) => participant.screenOn,
+    );
 
+    if (activeScreen) {
+      return [
+        {
+          id: `screen-${activeScreen.userId}`,
+          participant: activeScreen,
+          kind: "screen" as const,
+        },
+      ];
+    }
+
+    const items: StageItem[] = [];
     for (const participant of sortedParticipants) {
-      if (
-        pinnedUserIds.has(participant.userId) &&
-        !items.some((item) => item.participant.userId === participant.userId)
-      ) {
+      if (pinnedUserIds.has(participant.userId)) {
         items.push({
           id: `pinned-${participant.userId}`,
           participant,

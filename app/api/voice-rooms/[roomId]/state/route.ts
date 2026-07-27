@@ -17,6 +17,8 @@ function booleanValue(value: unknown) {
   return typeof value === "boolean" ? value : undefined;
 }
 
+class ScreenShareBusyError extends Error {}
+
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ roomId: string }> },
@@ -74,10 +76,46 @@ export async function POST(
     if (!isSelfUpdate) cleanData.isServerMuted = true;
   }
 
-  await prisma.voiceRoomParticipant.updateMany({
-    where: { roomId, userId: targetUserId, isActive: true },
-    data: cleanData,
-  });
+  if (isSelfUpdate && cleanData.screenOn === true) {
+    try {
+      await prisma.$transaction(async (transaction) => {
+        await transaction.$queryRaw`
+          SELECT pg_advisory_xact_lock(hashtext(${roomId}))
+        `;
+        const activeShare = await transaction.voiceRoomParticipant.findFirst({
+          where: {
+            roomId,
+            isActive: true,
+            screenOn: true,
+            userId: { not: user.id },
+          },
+          select: { id: true },
+        });
+
+        if (activeShare) {
+          throw new ScreenShareBusyError();
+        }
+
+        await transaction.voiceRoomParticipant.updateMany({
+          where: { roomId, userId: targetUserId, isActive: true },
+          data: cleanData,
+        });
+      });
+    } catch (error) {
+      if (error instanceof ScreenShareBusyError) {
+        return NextResponse.json(
+          { message: "Bu odada zaten bir ekran paylaşımı açık." },
+          { status: 409 },
+        );
+      }
+      throw error;
+    }
+  } else {
+    await prisma.voiceRoomParticipant.updateMany({
+      where: { roomId, userId: targetUserId, isActive: true },
+      data: cleanData,
+    });
+  }
 
   return NextResponse.json({ ok: true });
 }

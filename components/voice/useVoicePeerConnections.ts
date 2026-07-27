@@ -62,6 +62,21 @@ function emptyRemoteMedia(): RemoteVoiceMedia {
   return { audio: null, camera: null, screen: null };
 }
 
+function getTrack(kind: MediaKind, stream: MediaStream | null) {
+  return kind === "audio"
+    ? stream?.getAudioTracks()[0] ?? null
+    : stream?.getVideoTracks()[0] ?? null;
+}
+
+async function bindSenderStream(
+  sender: RTCRtpSender,
+  kind: MediaKind,
+  stream: MediaStream | null,
+) {
+  sender.setStreams(...(stream ? [stream] : []));
+  await sender.replaceTrack(getTrack(kind, stream));
+}
+
 export default function useVoicePeerConnections({
   roomId,
   currentUserId,
@@ -260,15 +275,13 @@ export default function useVoicePeerConnections({
       }));
 
       await Promise.all([
-        audio.sender.replaceTrack(
-          microphoneStreamRef.current?.getAudioTracks()[0] ?? null,
+        bindSenderStream(
+          audio.sender,
+          "audio",
+          microphoneStreamRef.current,
         ),
-        camera.sender.replaceTrack(
-          cameraStreamRef.current?.getVideoTracks()[0] ?? null,
-        ),
-        screen.sender.replaceTrack(
-          screenStreamRef.current?.getVideoTracks()[0] ?? null,
-        ),
+        bindSenderStream(camera.sender, "camera", cameraStreamRef.current),
+        bindSenderStream(screen.sender, "screen", screenStreamRef.current),
       ]);
 
       connection.addEventListener("icecandidate", (event) => {
@@ -480,13 +493,13 @@ export default function useVoicePeerConnections({
   }, [onConnectionError, processSignal, roomId]);
 
   const replaceLocalTrack = useCallback(
-    async (kind: MediaKind, track: MediaStreamTrack | null) => {
+    async (kind: MediaKind, stream: MediaStream | null) => {
       const peers = [...peersRef.current.values()];
 
       await Promise.all(
         peers.map(async (peer) => {
           peer.transceivers[kind].direction = "sendrecv";
-          await peer.senders[kind].replaceTrack(track);
+          await bindSenderStream(peer.senders[kind], kind, stream);
         }),
       );
 

@@ -535,6 +535,10 @@ Durum: **Kod doğrulandı; Coolify anahtarları ve gerçek ağ testi bekleniyor*
   yapılandırmasına geri dönüş korunuyor.
 - [x] Boş göndericiyle kurulmuş ilk SDP sonrasında eklenen mikrofon, kamera ve
   ekran izleri için zorunlu yeniden pazarlık eklendi.
+- [x] RTP göndericileri gerçek `MediaStream` kimliğiyle SDP'ye bağlandı; uzak
+  ses ve ekran izlerinin karşı tarafta doğru akış olarak oluşması sağlandı.
+- [x] Oda başına tek ekran paylaşımı sunucu tarafı kilitle güvenceye alındı ve
+  aktif ekran bütün katılımcıların merkez sahnesine sabitlendi.
 - [x] Sesli oda bağlantı rozetinde Cloudflare TURN, statik TURN veya doğrudan
   bağlantı türü görünür hâle getirildi.
 - [x] ESLint, TypeScript ve production build başarıyla tamamlandı.
