@@ -533,6 +533,10 @@ Durum: **Kod doğrulandı; Coolify anahtarları ve gerçek ağ testi bekleniyor*
   güvenli biçimde ayıklanıyor.
 - [x] Cloudflare isteği başarısız olursa statik TURN, o da yoksa STUN
   yapılandırmasına geri dönüş korunuyor.
+- [x] Boş göndericiyle kurulmuş ilk SDP sonrasında eklenen mikrofon, kamera ve
+  ekran izleri için zorunlu yeniden pazarlık eklendi.
+- [x] Sesli oda bağlantı rozetinde Cloudflare TURN, statik TURN veya doğrudan
+  bağlantı türü görünür hâle getirildi.
 - [x] ESLint, TypeScript ve production build başarıyla tamamlandı.
 - [ ] Coolify'a `CLOUDFLARE_TURN_KEY_ID` ve
   `CLOUDFLARE_TURN_API_TOKEN` değerleri eklenecek.

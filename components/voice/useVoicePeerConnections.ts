@@ -29,6 +29,8 @@ export type VoicePeerConnectionState =
   | "failed"
   | "closed";
 
+export type VoiceIceProvider = "cloudflare" | "static" | "stun";
+
 type SignalMessage = {
   id: string;
   fromUserId: string;
@@ -44,7 +46,9 @@ type PeerBundle = {
   pendingCandidates: RTCIceCandidateInit[];
   isOfferer: boolean;
   restartTimer: number | null;
+  renegotiationTimer: number | null;
   restartConnection: () => Promise<void>;
+  scheduleRenegotiation: () => void;
 };
 
 const SIGNAL_POLL_INTERVAL_MS = 800;
@@ -86,6 +90,8 @@ export default function useVoicePeerConnections({
   const [connectionStates, setConnectionStates] = useState<
     Record<string, VoicePeerConnectionState>
   >({});
+  const [iceProvider, setIceProvider] =
+    useState<VoiceIceProvider>("stun");
 
   const loadIceServers = useCallback(() => {
     iceServersPromiseRef.current ??= fetch(
@@ -97,13 +103,18 @@ export default function useVoicePeerConnections({
 
         const body = (await response.json()) as {
           iceServers?: RTCIceServer[];
+          provider?: VoiceIceProvider;
         };
 
+        setIceProvider(body.provider ?? "stun");
         return body.iceServers?.length
           ? body.iceServers
           : FALLBACK_ICE_SERVERS;
       })
-      .catch(() => FALLBACK_ICE_SERVERS);
+      .catch(() => {
+        setIceProvider("stun");
+        return FALLBACK_ICE_SERVERS;
+      });
 
     return iceServersPromiseRef.current;
   }, [roomId]);
@@ -190,6 +201,42 @@ export default function useVoicePeerConnections({
         }
       };
 
+      const scheduleRenegotiation = () => {
+        if (
+          bundle.renegotiationTimer !== null ||
+          connection.connectionState === "closed"
+        ) {
+          return;
+        }
+
+        const negotiateWhenStable = async () => {
+          bundle.renegotiationTimer = null;
+
+          if (connection.connectionState === "closed") {
+            return;
+          }
+
+          if (connection.signalingState !== "stable") {
+            bundle.renegotiationTimer = window.setTimeout(
+              () => void negotiateWhenStable(),
+              250,
+            );
+            return;
+          }
+
+          try {
+            await restartConnection();
+          } catch {
+            onConnectionError("Medya bağlantısı yenilenemedi.");
+          }
+        };
+
+        bundle.renegotiationTimer = window.setTimeout(
+          () => void negotiateWhenStable(),
+          0,
+        );
+      };
+
       const bundle: PeerBundle = {
         connection,
         senders: {
@@ -201,7 +248,9 @@ export default function useVoicePeerConnections({
         pendingCandidates: [],
         isOfferer,
         restartTimer: null,
+        renegotiationTimer: null,
         restartConnection,
+        scheduleRenegotiation,
       };
 
       peersRef.current.set(remoteUserId, bundle);
@@ -432,11 +481,19 @@ export default function useVoicePeerConnections({
 
   const replaceLocalTrack = useCallback(
     async (kind: MediaKind, track: MediaStreamTrack | null) => {
+      const peers = [...peersRef.current.values()];
+
       await Promise.all(
-        [...peersRef.current.values()].map((peer) =>
-          peer.senders[kind].replaceTrack(track),
-        ),
+        peers.map(async (peer) => {
+          peer.transceivers[kind].direction = "sendrecv";
+          await peer.senders[kind].replaceTrack(track);
+        }),
       );
+
+      // Bazı tarayıcılar boş bir göndericiyle kurulan ilk SDP sonrasında
+      // replaceTrack çağrısını medya akışına taşımıyor. İz değişikliğinden sonra
+      // iki tarafı yeniden pazarlığa zorlamak bu tek yönlü ses durumunu giderir.
+      peers.forEach((peer) => peer.scheduleRenegotiation());
     },
     [],
   );
@@ -456,6 +513,9 @@ export default function useVoicePeerConnections({
       for (const peer of peers.values()) {
         if (peer.restartTimer !== null) {
           window.clearTimeout(peer.restartTimer);
+        }
+        if (peer.renegotiationTimer !== null) {
+          window.clearTimeout(peer.renegotiationTimer);
         }
         peer.connection.close();
       }
@@ -482,6 +542,9 @@ export default function useVoicePeerConnections({
       if (peer.restartTimer !== null) {
         window.clearTimeout(peer.restartTimer);
       }
+      if (peer.renegotiationTimer !== null) {
+        window.clearTimeout(peer.renegotiationTimer);
+      }
       peer.connection.close();
       peersRef.current.delete(remoteUserId);
       setRemoteMedia((current) => {
@@ -502,5 +565,10 @@ export default function useVoicePeerConnections({
     participantIds,
   ]);
 
-  return { connectionStates, remoteMedia, replaceLocalTrack };
+  return {
+    connectionStates,
+    iceProvider,
+    remoteMedia,
+    replaceLocalTrack,
+  };
 }

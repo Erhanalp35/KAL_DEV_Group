@@ -105,7 +105,12 @@ export default function VoiceRoomExperience({
     () => roomParticipants.map((participant) => participant.userId),
     [roomParticipants],
   );
-  const { connectionStates, remoteMedia, replaceLocalTrack } =
+  const {
+    connectionStates,
+    iceProvider,
+    remoteMedia,
+    replaceLocalTrack,
+  } =
     useVoicePeerConnections({
     roomId,
     currentUserId,
@@ -695,6 +700,13 @@ export default function VoiceRoomExperience({
             }`}
           />
           {voiceConnectionStatus}
+          {remoteParticipantIds.length > 0
+            ? iceProvider === "cloudflare"
+              ? " · TURN"
+              : iceProvider === "static"
+                ? " · TURN YEDEK"
+                : " · DOĞRUDAN"
+            : ""}
         </span>
       </header>
 
