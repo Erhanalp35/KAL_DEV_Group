@@ -495,3 +495,28 @@ Durum: **Doğrulandı**
 - [x] Yeniden gönderme yanıtı hesap varlığını dışarıya açıklamayacak şekilde
   genelleştirildi.
 - [x] ESLint, TypeScript, API kontrolü ve production build başarıyla geçti.
+
+## 27 Temmuz 2026 — Sesli oda uzak ses aktarımı dayanıklılığı
+
+Durum: **Kod doğrulandı; iki farklı gerçek ağda kullanıcı testi bekleniyor**
+
+- [x] Yerel konuşma göstergesinin medya aktarımından bağımsız çalıştığı ve
+  sorunun uzak WebRTC/oynatma zincirinde olduğu doğrulandı.
+- [x] İşlenirken hata alan sinyallerin görülmüş sayılıp kalıcı olarak atlanması
+  engellendi; başarısız sinyal yeniden işleniyor.
+- [x] Sinyal sorgularının üst üste binmesi engellendi.
+- [x] Tarayıcı yerel ayarından bağımsız, kullanıcı kimliğine göre deterministik
+  WebRTC teklif sahibi seçimi uygulandı.
+- [x] Kopan veya başarısız ICE bağlantısı için gerçek ICE restart ve karşı
+  taraftan yenileme isteme akışı eklendi.
+- [x] Uzak medya `event.streams` akışı korunarak ses elementine bağlandı.
+- [x] Tarayıcı otomatik oynatmayı engellerse görünür
+  `Katılımcı Seslerini Etkinleştir` eylemi gösteriliyor; uzak ses izi açıldığında
+  oynatma yeniden deneniyor.
+- [x] Sabit `BAĞLI` rozeti gerçek eş bağlantı durumuna göre `HAZIR`,
+  `BAĞLANIYOR`, `BAĞLI` veya `YENİDEN BAĞLANIYOR` gösteriyor.
+- [x] Aktif oda katılımcılarına özel ICE yapılandırma API'si ve opsiyonel TURN
+  relay ortam değişkenleri eklendi.
+- [x] ESLint, TypeScript ve production build başarıyla geçti.
+- [ ] Coolify dağıtımından sonra iki farklı gerçek kullanıcı ve farklı ağ
+  bağlantısıyla çift yönlü ses testi yapılacak.

@@ -3,7 +3,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { requireCurrentUser } from "@/lib/auth/current-user";
 import { getPrisma } from "@/lib/prisma";
 
-const SIGNAL_TYPES = new Set(["offer", "answer", "ice"]);
+const SIGNAL_TYPES = new Set(["offer", "answer", "ice", "restart-request"]);
 const MAX_SIGNAL_AGE_MS = 30_000;
 const SIGNAL_RETENTION_MS = 5 * 60_000;
 

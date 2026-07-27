@@ -47,6 +47,7 @@ type StageItem = {
 
 const SNAPSHOT_INTERVAL_MS = 4_000;
 const MAX_TOP_PARTICIPANTS = 6;
+const RESUME_REMOTE_AUDIO_EVENT = "kaldev:resume-remote-audio";
 
 export default function VoiceRoomExperience({
   roomId,
@@ -96,12 +97,16 @@ export default function VoiceRoomExperience({
   const [participantVolumes, setParticipantVolumes] = useState<
     Record<string, number>
   >({});
+  const [blockedAudioUserIds, setBlockedAudioUserIds] = useState<Set<string>>(
+    () => new Set(),
+  );
   const [menu, setMenu] = useState<ParticipantMenuState | null>(null);
   const participantUserIds = useMemo(
     () => roomParticipants.map((participant) => participant.userId),
     [roomParticipants],
   );
-  const { remoteMedia, replaceLocalTrack } = useVoicePeerConnections({
+  const { connectionStates, remoteMedia, replaceLocalTrack } =
+    useVoicePeerConnections({
     roomId,
     currentUserId,
     participantIds: participantUserIds,
@@ -109,7 +114,7 @@ export default function VoiceRoomExperience({
     cameraStreamRef,
     screenStreamRef,
     onConnectionError: setMediaError,
-  });
+    });
 
   const currentParticipant = roomParticipants.find(
     (participant) => participant.userId === currentUserId,
@@ -123,6 +128,43 @@ export default function VoiceRoomExperience({
       !currentParticipant?.isServerMuted &&
       !currentParticipant?.isServerDeafened,
   );
+  const remoteParticipantIds = participantUserIds.filter(
+    (userId) => userId !== currentUserId,
+  );
+  const remoteConnectionStates = remoteParticipantIds.map(
+    (userId) => connectionStates[userId] ?? "new",
+  );
+  const voiceConnectionStatus =
+    remoteParticipantIds.length === 0
+      ? "HAZIR"
+      : remoteConnectionStates.some(
+            (state) => state === "failed" || state === "disconnected",
+          )
+        ? "YENİDEN BAĞLANIYOR"
+        : remoteConnectionStates.every((state) => state === "connected")
+          ? "BAĞLI"
+          : "BAĞLANIYOR";
+
+  const markAudioPlaybackBlocked = useCallback((userId: string) => {
+    setBlockedAudioUserIds((current) => {
+      const next = new Set(current);
+      next.add(userId);
+      return next;
+    });
+  }, []);
+
+  const markAudioPlaybackReady = useCallback((userId: string) => {
+    setBlockedAudioUserIds((current) => {
+      if (!current.has(userId)) return current;
+      const next = new Set(current);
+      next.delete(userId);
+      return next;
+    });
+  }, []);
+
+  const resumeRemoteAudio = () => {
+    window.dispatchEvent(new Event(RESUME_REMOTE_AUDIO_EVENT));
+  };
 
   const updateParticipantLocally = useCallback(
     (userId: string, update: Partial<VoiceParticipant>) => {
@@ -605,6 +647,7 @@ export default function VoiceRoomExperience({
         .map((participant) => (
           <RemoteAudio
             key={participant.id}
+            participantUserId={participant.userId}
             stream={remoteMedia[participant.userId]?.audio ?? null}
             muted={
               effectiveDeafened ||
@@ -612,6 +655,8 @@ export default function VoiceRoomExperience({
             }
             volume={participantVolumes[participant.userId] ?? 100}
             outputDeviceId={selectedOutput}
+            onPlaybackBlocked={markAudioPlaybackBlocked}
+            onPlaybackReady={markAudioPlaybackReady}
           />
         ))}
 
@@ -631,11 +676,38 @@ export default function VoiceRoomExperience({
             ODA KURUCUSU
           </span>
         ) : null}
-        <span className="ml-auto inline-flex items-center gap-2 rounded-full border border-emerald-400/15 bg-emerald-500/[0.08] px-3 py-1.5 text-[10px] font-bold text-emerald-300">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-          BAĞLI
+        <span
+          className={`ml-auto inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[10px] font-bold ${
+            voiceConnectionStatus === "BAĞLI"
+              ? "border-emerald-400/15 bg-emerald-500/[0.08] text-emerald-300"
+              : voiceConnectionStatus === "YENİDEN BAĞLANIYOR"
+                ? "border-amber-400/15 bg-amber-500/[0.08] text-amber-200"
+                : "border-violet-400/15 bg-violet-500/[0.08] text-violet-200"
+          }`}
+        >
+          <span
+            className={`h-1.5 w-1.5 rounded-full ${
+              voiceConnectionStatus === "BAĞLI"
+                ? "bg-emerald-400"
+                : voiceConnectionStatus === "YENİDEN BAĞLANIYOR"
+                  ? "bg-amber-300"
+                  : "bg-violet-300"
+            }`}
+          />
+          {voiceConnectionStatus}
         </span>
       </header>
+
+      {blockedAudioUserIds.size > 0 ? (
+        <button
+          type="button"
+          onClick={resumeRemoteAudio}
+          className="mx-4 mt-3 flex min-h-11 items-center justify-center gap-2 rounded-[14px] border border-violet-400/20 bg-violet-500/[0.1] px-4 text-xs font-semibold text-violet-100 transition-colors hover:bg-violet-500/[0.16] sm:mx-6"
+        >
+          <Headphones aria-hidden="true" size={15} />
+          Katılımcı Seslerini Etkinleştir
+        </button>
+      ) : null}
 
       <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_290px]">
         <section className="flex min-h-[620px] min-w-0 flex-col">
@@ -863,22 +935,28 @@ export default function VoiceRoomExperience({
 }
 
 function RemoteAudio({
+  participantUserId,
   stream,
   muted,
   volume,
   outputDeviceId,
+  onPlaybackBlocked,
+  onPlaybackReady,
 }: {
+  participantUserId: string;
   stream: MediaStream | null;
   muted: boolean;
   volume: number;
   outputDeviceId: string;
+  onPlaybackBlocked: (userId: string) => void;
+  onPlaybackReady: (userId: string) => void;
 }) {
   const audioRef = useRef<HTMLAudioElement>(null);
 
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
-    let resumePlayback: (() => void) | null = null;
+    const audioTrack = stream?.getAudioTracks()[0] ?? null;
 
     audio.srcObject = stream;
     audio.muted = muted;
@@ -890,21 +968,53 @@ function RemoteAudio({
     if (outputDeviceId) {
       void output.setSinkId?.(outputDeviceId).catch(() => undefined);
     }
+
+    const attemptPlayback = async () => {
+      if (!stream || muted) {
+        onPlaybackReady(participantUserId);
+        return;
+      }
+
+      try {
+        await audio.play();
+        onPlaybackReady(participantUserId);
+      } catch {
+        onPlaybackBlocked(participantUserId);
+      }
+    };
+    const resumeOnInteraction = () => void attemptPlayback();
+
     if (stream && !muted) {
-      void audio.play().catch(() => {
-        resumePlayback = () => {
-          void audio.play().catch(() => undefined);
-        };
-        window.addEventListener("pointerdown", resumePlayback, { once: true });
+      void attemptPlayback();
+      audioTrack?.addEventListener("unmute", resumeOnInteraction);
+      window.addEventListener(
+        RESUME_REMOTE_AUDIO_EVENT,
+        resumeOnInteraction,
+      );
+      window.addEventListener("pointerdown", resumeOnInteraction, {
+        once: true,
       });
+    } else {
+      onPlaybackReady(participantUserId);
     }
 
     return () => {
-      if (resumePlayback) {
-        window.removeEventListener("pointerdown", resumePlayback);
-      }
+      audioTrack?.removeEventListener("unmute", resumeOnInteraction);
+      window.removeEventListener(
+        RESUME_REMOTE_AUDIO_EVENT,
+        resumeOnInteraction,
+      );
+      window.removeEventListener("pointerdown", resumeOnInteraction);
     };
-  }, [muted, outputDeviceId, stream, volume]);
+  }, [
+    muted,
+    onPlaybackBlocked,
+    onPlaybackReady,
+    outputDeviceId,
+    participantUserId,
+    stream,
+    volume,
+  ]);
 
   return <audio ref={audioRef} autoPlay playsInline className="hidden" />;
 }

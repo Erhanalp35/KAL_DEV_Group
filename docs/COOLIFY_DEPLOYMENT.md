@@ -36,6 +36,9 @@ RESEND_API_KEY=Resend API anahtarı
 EMAIL_FROM=KAL DEV <hesap@qurnavax.com>
 TRUSTED_PROXY_PROVIDER=none
 TRUST_PROXY_HEADERS=false
+TURN_URLS=
+TURN_USERNAME=
+TURN_CREDENTIAL=
 ```
 
 Docker Compose yapılandırması Coolify'ın `COOLIFY_FQDN` ve `COOLIFY_URL`
@@ -44,6 +47,13 @@ reverse proxy üzerinden gelen güvenilir `x-forwarded-for` istemci adresi kayı
 güvenliği için otomatik olarak kullanılabilir. Özel bir proxy kullanıyorsanız
 bu otomatik algılama yerine `TRUST_PROXY_HEADERS=true` değerini yalnızca proxy
 başlığı güvenilir biçimde yeniden yazıyorsa etkinleştirin.
+
+Sesli odalarda farklı ağlar veya kısıtlayıcı NAT koşulları arasında medya
+aktarımı için TURN relay önerilir. TURN hizmetiniz hazır olduğunda virgülle
+ayrılmış `turn:` / `turns:` adreslerini `TURN_URLS`, kullanıcı adını
+`TURN_USERNAME` ve parolayı `TURN_CREDENTIAL` olarak Coolify ortamına ekleyin.
+Bu bilgiler yalnızca aktif sesli oda katılımcılarına, oturum korumalı ICE
+yapılandırma rotası üzerinden iletilir.
 
 Parola ve API anahtarlarını GitHub değişkenlerine veya repodaki dosyalara
 yazma. Bunları yalnızca Coolify’ın kilitli ortam değişkeni alanında sakla.
