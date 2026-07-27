@@ -7,7 +7,14 @@ const DEFAULT_STUN_SERVERS: RTCIceServer[] = [
   { urls: "stun:stun1.l.google.com:19302" },
 ];
 
-function getTurnServer() {
+const CLOUDFLARE_TURN_ENDPOINT =
+  "https://rtc.live.cloudflare.com/v1/turn/keys";
+const DEFAULT_CLOUDFLARE_TTL_SECONDS = 86_400;
+const MAX_CLOUDFLARE_TTL_SECONDS = 172_800;
+
+type IceProvider = "cloudflare" | "static" | "stun";
+
+function getStaticTurnServer() {
   const urls = (process.env.TURN_URLS ?? "")
     .split(",")
     .map((url) => url.trim())
@@ -24,6 +31,111 @@ function getTurnServer() {
   }
 
   return { urls, username, credential } satisfies RTCIceServer;
+}
+
+function getCloudflareTtl() {
+  const configuredTtl = Number(process.env.CLOUDFLARE_TURN_TTL_SECONDS);
+
+  if (!Number.isFinite(configuredTtl)) {
+    return DEFAULT_CLOUDFLARE_TTL_SECONDS;
+  }
+
+  return Math.min(
+    MAX_CLOUDFLARE_TTL_SECONDS,
+    Math.max(60, Math.trunc(configuredTtl)),
+  );
+}
+
+function isIceUrl(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    /^(?:stun|stuns|turn|turns):/i.test(value) &&
+    !/:53(?:\?|$)/i.test(value)
+  );
+}
+
+function normalizeIceServer(value: unknown): RTCIceServer | null {
+  if (!value || typeof value !== "object") {
+    return null;
+  }
+
+  const candidate = value as {
+    urls?: unknown;
+    username?: unknown;
+    credential?: unknown;
+  };
+  const urls = Array.isArray(candidate.urls)
+    ? candidate.urls.filter(isIceUrl)
+    : isIceUrl(candidate.urls)
+      ? candidate.urls
+      : [];
+
+  if (urls.length === 0) {
+    return null;
+  }
+
+  const server: RTCIceServer = { urls };
+
+  if (typeof candidate.username === "string") {
+    server.username = candidate.username;
+  }
+
+  if (typeof candidate.credential === "string") {
+    server.credential = candidate.credential;
+  }
+
+  return server;
+}
+
+async function getCloudflareIceServers() {
+  const keyId = process.env.CLOUDFLARE_TURN_KEY_ID?.trim();
+  const apiToken = process.env.CLOUDFLARE_TURN_API_TOKEN?.trim();
+
+  if (!keyId || !apiToken) {
+    return null;
+  }
+
+  try {
+    const response = await fetch(
+      `${CLOUDFLARE_TURN_ENDPOINT}/${encodeURIComponent(keyId)}/credentials/generate-ice-servers`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ ttl: getCloudflareTtl() }),
+        cache: "no-store",
+        signal: AbortSignal.timeout(8_000),
+      },
+    );
+
+    if (!response.ok) {
+      console.error(
+        `Cloudflare TURN geçici kimlik isteği başarısız oldu: ${response.status}`,
+      );
+      return null;
+    }
+
+    const body = (await response.json()) as { iceServers?: unknown };
+
+    if (!Array.isArray(body.iceServers)) {
+      console.error("Cloudflare TURN yanıtında ICE sunucuları bulunamadı.");
+      return null;
+    }
+
+    const iceServers = body.iceServers
+      .map(normalizeIceServer)
+      .filter((server): server is RTCIceServer => server !== null);
+
+    return iceServers.length > 0 ? iceServers : null;
+  } catch (error) {
+    console.error(
+      "Cloudflare TURN geçici kimliği alınamadı.",
+      error instanceof Error ? error.message : "Bilinmeyen hata",
+    );
+    return null;
+  }
 }
 
 export async function GET(
@@ -49,14 +161,24 @@ export async function GET(
     );
   }
 
-  const turnServer = getTurnServer();
+  const cloudflareIceServers = await getCloudflareIceServers();
+  const staticTurnServer = getStaticTurnServer();
+  let provider: IceProvider = "stun";
+  let iceServers = DEFAULT_STUN_SERVERS;
+
+  if (cloudflareIceServers) {
+    provider = "cloudflare";
+    iceServers = cloudflareIceServers;
+  } else if (staticTurnServer) {
+    provider = "static";
+    iceServers = [...DEFAULT_STUN_SERVERS, staticTurnServer];
+  }
 
   return NextResponse.json(
     {
-      iceServers: turnServer
-        ? [...DEFAULT_STUN_SERVERS, turnServer]
-        : DEFAULT_STUN_SERVERS,
-      relayConfigured: Boolean(turnServer),
+      iceServers,
+      relayConfigured: provider !== "stun",
+      provider,
     },
     {
       headers: {

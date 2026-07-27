@@ -9,9 +9,9 @@
 | --- | --- |
 | Güncel aşama | Aşama 6 — Canlı sesli oda deneyimi ve moderasyon |
 | Durum | Devam Ediyor |
-| Sıradaki işlem | WebRTC ses aktarımını iki gerçek kullanıcıyla doğrulamak; ardından TURN/LiveKit ölçekleme kararını uygulamak |
+| Sıradaki işlem | Cloudflare Realtime TURN ortam değişkenlerini Coolify'a ekleyip iki farklı gerçek ağda çift yönlü ses aktarımını doğrulamak |
 | Son güncelleme | 27 Temmuz 2026 |
-| Son kalite kapısı | 27 Temmuz 2026: Gerçek e-posta kaydı ve Resend teslimi, ESLint, TypeScript ve production build başarılı |
+| Son kalite kapısı | 27 Temmuz 2026: Cloudflare TURN bağlantısı, ESLint, TypeScript ve production build başarılı |
 
 ## Durum anahtarı
 
@@ -520,3 +520,20 @@ Durum: **Kod doğrulandı; iki farklı gerçek ağda kullanıcı testi bekleniyo
 - [x] ESLint, TypeScript ve production build başarıyla geçti.
 - [ ] Coolify dağıtımından sonra iki farklı gerçek kullanıcı ve farklı ağ
   bağlantısıyla çift yönlü ses testi yapılacak.
+
+## 27 Temmuz 2026 — Cloudflare Realtime TURN bağlantısı
+
+Durum: **Kod doğrulandı; Coolify anahtarları ve gerçek ağ testi bekleniyor**
+
+- [x] Cloudflare TURN anahtar kimliği ve API jetonu yalnızca sunucu tarafında
+  kullanılacak şekilde ortam değişkenleri tanımlandı.
+- [x] Aktif sesli oda katılımcısı için Cloudflare API'sinden kısa ömürlü ICE
+  kimliği üreten korumalı rota eklendi.
+- [x] Tarayıcıların kullanamadığı 53 numaralı port adresleri ICE yanıtından
+  güvenli biçimde ayıklanıyor.
+- [x] Cloudflare isteği başarısız olursa statik TURN, o da yoksa STUN
+  yapılandırmasına geri dönüş korunuyor.
+- [x] ESLint, TypeScript ve production build başarıyla tamamlandı.
+- [ ] Coolify'a `CLOUDFLARE_TURN_KEY_ID` ve
+  `CLOUDFLARE_TURN_API_TOKEN` değerleri eklenecek.
+- [ ] İki farklı gerçek ağda çift yönlü ses aktarımı doğrulanacak.

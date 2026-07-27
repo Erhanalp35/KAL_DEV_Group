@@ -36,6 +36,9 @@ RESEND_API_KEY=Resend API anahtarı
 EMAIL_FROM=KAL DEV <hesap@qurnavax.com>
 TRUSTED_PROXY_PROVIDER=none
 TRUST_PROXY_HEADERS=false
+CLOUDFLARE_TURN_KEY_ID=Cloudflare TURN anahtar kimliği
+CLOUDFLARE_TURN_API_TOKEN=Cloudflare TURN API jetonu
+CLOUDFLARE_TURN_TTL_SECONDS=86400
 TURN_URLS=
 TURN_USERNAME=
 TURN_CREDENTIAL=
@@ -49,11 +52,16 @@ bu otomatik algılama yerine `TRUST_PROXY_HEADERS=true` değerini yalnızca prox
 başlığı güvenilir biçimde yeniden yazıyorsa etkinleştirin.
 
 Sesli odalarda farklı ağlar veya kısıtlayıcı NAT koşulları arasında medya
-aktarımı için TURN relay önerilir. TURN hizmetiniz hazır olduğunda virgülle
-ayrılmış `turn:` / `turns:` adreslerini `TURN_URLS`, kullanıcı adını
-`TURN_USERNAME` ve parolayı `TURN_CREDENTIAL` olarak Coolify ortamına ekleyin.
-Bu bilgiler yalnızca aktif sesli oda katılımcılarına, oturum korumalı ICE
-yapılandırma rotası üzerinden iletilir.
+aktarımı Cloudflare Realtime TURN ile sağlanır. Cloudflare panelinden oluşturulan
+TURN anahtar kimliğini `CLOUDFLARE_TURN_KEY_ID`, uzun ömürlü gizli API jetonunu
+`CLOUDFLARE_TURN_API_TOKEN` olarak Coolify ortamına ekleyin. Uygulama bu
+değerleri tarayıcıya açmaz; aktif oda katılımcısı için sunucuda 24 saatlik geçici
+ICE kimliği üretir. Süre gerekirse `CLOUDFLARE_TURN_TTL_SECONDS` ile en fazla
+172800 saniyeye ayarlanabilir.
+
+Cloudflare geçici kimlik üretimi kullanılamazsa `TURN_URLS`, `TURN_USERNAME` ve
+`TURN_CREDENTIAL` ile tanımlanan statik TURN sunucusu yedek olarak kullanılabilir.
+Bu üç değişken Cloudflare yapılandırması varken boş bırakılabilir.
 
 Parola ve API anahtarlarını GitHub değişkenlerine veya repodaki dosyalara
 yazma. Bunları yalnızca Coolify’ın kilitli ortam değişkeni alanında sakla.
