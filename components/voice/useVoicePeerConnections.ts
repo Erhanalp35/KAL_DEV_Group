@@ -55,6 +55,7 @@ type SignalMessage = {
 type PeerBundle = {
   connection: RTCPeerConnection;
   transceivers: Record<MediaKind, RTCRtpTransceiver>;
+  publishedKinds: Set<MediaKind>;
   pendingCandidates: RTCIceCandidateInit[];
   polite: boolean;
   makingOffer: boolean;
@@ -82,6 +83,11 @@ type StatsRecord = RTCStats & {
 const SIGNAL_POLL_INTERVAL_MS = 650;
 const STATS_POLL_INTERVAL_MS = 2_000;
 const DISCONNECTED_RESTART_DELAY_MS = 2_500;
+const AUDIO_MAX_BITRATE = 64_000;
+const CAMERA_MAX_BITRATE = 700_000;
+const CAMERA_MAX_FRAMERATE = 20;
+const SCREEN_MAX_BITRATE = 1_600_000;
+const SCREEN_MAX_FRAMERATE = 15;
 const FALLBACK_ICE_SERVERS: RTCIceServer[] = [
   { urls: "stun:stun.l.google.com:19302" },
   { urls: "stun:stun1.l.google.com:19302" },
@@ -97,14 +103,51 @@ function getTrack(kind: MediaKind, stream: MediaStream | null) {
     : stream?.getVideoTracks()[0] ?? null;
 }
 
+async function configureSender(
+  sender: RTCRtpSender,
+  kind: MediaKind,
+) {
+  const parameters = sender.getParameters();
+  const encoding = parameters.encodings?.[0];
+
+  if (!encoding) {
+    return;
+  }
+
+  if (kind === "audio") {
+    encoding.maxBitrate = AUDIO_MAX_BITRATE;
+    encoding.priority = "high";
+  } else if (kind === "camera") {
+    encoding.maxBitrate = CAMERA_MAX_BITRATE;
+    encoding.maxFramerate = CAMERA_MAX_FRAMERATE;
+    encoding.priority = "medium";
+  } else {
+    encoding.maxBitrate = SCREEN_MAX_BITRATE;
+    encoding.maxFramerate = SCREEN_MAX_FRAMERATE;
+    encoding.priority = "medium";
+  }
+
+  try {
+    await sender.setParameters(parameters);
+  } catch {
+    // Bazı tarayıcılar SDP kurulmadan önce encoding ayarını kabul etmez.
+  }
+}
+
 async function bindTransceiverStream(
   transceiver: RTCRtpTransceiver,
   kind: MediaKind,
   stream: MediaStream | null,
+  publishStreamId = false,
 ) {
-  transceiver.direction = "sendrecv";
-  transceiver.sender.setStreams(...(stream ? [stream] : []));
+  if (transceiver.direction !== "sendrecv") {
+    transceiver.direction = "sendrecv";
+  }
+  if (publishStreamId && stream) {
+    transceiver.sender.setStreams(stream);
+  }
   await transceiver.sender.replaceTrack(getTrack(kind, stream));
+  await configureSender(transceiver.sender, kind);
 }
 
 function getMediaKind(
@@ -337,6 +380,17 @@ export default function useVoicePeerConnections({
       const bundle: PeerBundle = {
         connection,
         transceivers,
+        publishedKinds: new Set(
+          (
+            [
+              ["audio", microphoneStreamRef.current],
+              ["camera", cameraStreamRef.current],
+              ["screen", screenStreamRef.current],
+            ] as const
+          )
+            .filter(([, stream]) => Boolean(stream))
+            .map(([kind]) => kind),
+        ),
         pendingCandidates: [],
         polite: currentUserId > remoteUserId,
         makingOffer: false,
@@ -420,9 +474,20 @@ export default function useVoicePeerConnections({
           audio,
           "audio",
           microphoneStreamRef.current,
+          Boolean(microphoneStreamRef.current),
         ),
-        bindTransceiverStream(camera, "camera", cameraStreamRef.current),
-        bindTransceiverStream(screen, "screen", screenStreamRef.current),
+        bindTransceiverStream(
+          camera,
+          "camera",
+          cameraStreamRef.current,
+          Boolean(cameraStreamRef.current),
+        ),
+        bindTransceiverStream(
+          screen,
+          "screen",
+          screenStreamRef.current,
+          Boolean(screenStreamRef.current),
+        ),
       ]);
 
       connection.addEventListener("icecandidate", (event) => {
@@ -473,6 +538,17 @@ export default function useVoicePeerConnections({
         }));
 
         if (state === "connected") {
+          void Promise.all(
+            (
+              Object.entries(bundle.transceivers) as [
+                MediaKind,
+                RTCRtpTransceiver,
+              ][]
+            ).map(([kind, transceiver]) =>
+              configureSender(transceiver.sender, kind),
+            ),
+          );
+
           if (bundle.restartTimer !== null) {
             window.clearTimeout(bundle.restartTimer);
             bundle.restartTimer = null;
@@ -656,18 +732,26 @@ export default function useVoicePeerConnections({
   const replaceLocalTrack = useCallback(
     async (kind: MediaKind, stream: MediaStream | null) => {
       const peers = [...peersRef.current.values()];
+      const nextTrack = getTrack(kind, stream);
 
       await Promise.all(
-        peers.map((peer) =>
-          bindTransceiverStream(
+        peers.map(async (peer) => {
+          const isFirstPublication =
+            Boolean(nextTrack) && !peer.publishedKinds.has(kind);
+
+          await bindTransceiverStream(
             peer.transceivers[kind],
             kind,
             stream,
-          ),
-        ),
-      );
+            isFirstPublication,
+          );
 
-      peers.forEach((peer) => peer.queueNegotiation());
+          if (isFirstPublication) {
+            peer.publishedKinds.add(kind);
+            peer.queueNegotiation();
+          }
+        }),
+      );
     },
     [],
   );

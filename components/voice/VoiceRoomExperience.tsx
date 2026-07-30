@@ -48,6 +48,8 @@ type StageItem = {
 const SNAPSHOT_INTERVAL_MS = 4_000;
 const MAX_TOP_PARTICIPANTS = 6;
 const RESUME_REMOTE_AUDIO_EVENT = "kaldev:resume-remote-audio";
+const SPEAKING_RELEASE_DELAY_MS = 650;
+const SPEAKING_UPDATE_INTERVAL_MS = 400;
 
 export default function VoiceRoomExperience({
   roomId,
@@ -70,6 +72,9 @@ export default function VoiceRoomExperience({
   const cameraStreamRef = useRef<MediaStream | null>(null);
   const screenStreamRef = useRef<MediaStream | null>(null);
   const speakingStateRef = useRef(false);
+  const speakingSilenceStartedAtRef = useRef<number | null>(null);
+  const lastSpeakingUpdateAtRef = useRef(0);
+  const screenStoppingRef = useRef(false);
   const [roomOwnerId, setRoomOwnerId] = useState(ownerId);
   const [roomParticipants, setRoomParticipants] = useState(participants);
   const [microphoneOn, setMicrophoneOn] = useState(false);
@@ -339,10 +344,35 @@ export default function VoiceRoomExperience({
       analyser.getByteFrequencyData(samples);
       const average =
         samples.reduce((total, value) => total + value, 0) / samples.length;
-      const isSpeaking = average > 16;
-      if (isSpeaking !== speakingStateRef.current) {
-        speakingStateRef.current = isSpeaking;
-        void updateVoiceState(currentUserId, { isSpeaking });
+      const now = performance.now();
+      const hasVoice = average > 16;
+
+      if (hasVoice) {
+        speakingSilenceStartedAtRef.current = null;
+
+        if (
+          !speakingStateRef.current &&
+          now - lastSpeakingUpdateAtRef.current >=
+            SPEAKING_UPDATE_INTERVAL_MS
+        ) {
+          speakingStateRef.current = true;
+          lastSpeakingUpdateAtRef.current = now;
+          void updateVoiceState(currentUserId, { isSpeaking: true });
+        }
+      } else if (speakingStateRef.current) {
+        speakingSilenceStartedAtRef.current ??= now;
+
+        if (
+          now - speakingSilenceStartedAtRef.current >=
+            SPEAKING_RELEASE_DELAY_MS &&
+          now - lastSpeakingUpdateAtRef.current >=
+            SPEAKING_UPDATE_INTERVAL_MS
+        ) {
+          speakingStateRef.current = false;
+          speakingSilenceStartedAtRef.current = null;
+          lastSpeakingUpdateAtRef.current = now;
+          void updateVoiceState(currentUserId, { isSpeaking: false });
+        }
       }
       frame = window.requestAnimationFrame(measure);
     };
@@ -354,6 +384,7 @@ export default function VoiceRoomExperience({
       void audioContext.close();
       if (speakingStateRef.current) {
         speakingStateRef.current = false;
+        speakingSilenceStartedAtRef.current = null;
         void updateVoiceState(currentUserId, { isSpeaking: false });
       }
     };
@@ -362,11 +393,22 @@ export default function VoiceRoomExperience({
   const ensureMicrophoneStream = async (inputDeviceId = selectedInput) => {
     if (microphoneStreamRef.current) return microphoneStreamRef.current;
     const stream = await navigator.mediaDevices.getUserMedia({
-      audio: inputDeviceId
-        ? { deviceId: { exact: inputDeviceId } }
-        : { echoCancellation: true, noiseSuppression: true },
+      audio: {
+        ...(inputDeviceId
+          ? { deviceId: { exact: inputDeviceId } }
+          : {}),
+        autoGainControl: true,
+        channelCount: 1,
+        echoCancellation: true,
+        noiseSuppression: true,
+        sampleRate: 48_000,
+      },
       video: false,
     });
+    const audioTrack = stream.getAudioTracks()[0];
+    if (audioTrack) {
+      audioTrack.contentHint = "speech";
+    }
     microphoneStreamRef.current = stream;
     await refreshDevices();
     return stream;
@@ -437,11 +479,20 @@ export default function VoiceRoomExperience({
       }
 
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: selectedCamera
-          ? { deviceId: { exact: selectedCamera } }
-          : { width: { ideal: 1280 }, height: { ideal: 720 } },
+        video: {
+          ...(selectedCamera
+            ? { deviceId: { exact: selectedCamera } }
+            : {}),
+          width: { ideal: 960, max: 1280 },
+          height: { ideal: 540, max: 720 },
+          frameRate: { ideal: 20, max: 24 },
+        },
         audio: false,
       });
+      const cameraTrack = stream.getVideoTracks()[0];
+      if (cameraTrack) {
+        cameraTrack.contentHint = "motion";
+      }
       cameraStreamRef.current = stream;
       setLocalCameraStream(stream);
       await replaceLocalTrack("camera", stream);
@@ -456,12 +507,23 @@ export default function VoiceRoomExperience({
   };
 
   const stopScreenShare = useCallback(async () => {
-    await replaceLocalTrack("screen", null);
-    screenStreamRef.current?.getTracks().forEach((track) => track.stop());
+    if (screenStoppingRef.current) {
+      return;
+    }
+
+    screenStoppingRef.current = true;
+    const stream = screenStreamRef.current;
     screenStreamRef.current = null;
-    setLocalScreenStream(null);
-    setScreenOn(false);
-    await updateVoiceState(currentUserId, { screenOn: false });
+
+    try {
+      await replaceLocalTrack("screen", null);
+      stream?.getTracks().forEach((track) => track.stop());
+      setLocalScreenStream(null);
+      setScreenOn(false);
+      await updateVoiceState(currentUserId, { screenOn: false });
+    } finally {
+      screenStoppingRef.current = false;
+    }
   }, [currentUserId, replaceLocalTrack, updateVoiceState]);
 
   const toggleScreenShare = async () => {
@@ -473,29 +535,45 @@ export default function VoiceRoomExperience({
       }
 
       const stream = await navigator.mediaDevices.getDisplayMedia({
-        video: true,
-        audio: true,
+        video: {
+          width: { max: 1920 },
+          height: { max: 1080 },
+          frameRate: { ideal: 15, max: 20 },
+        },
+        audio: false,
       });
-      screenStreamRef.current = stream;
-      setLocalScreenStream(stream);
-      await replaceLocalTrack("screen", stream);
       const screenTrack = stream.getVideoTracks()[0];
-      screenTrack.addEventListener(
-        "ended",
-        () => void stopScreenShare(),
-        { once: true },
-      );
+      if (!screenTrack) {
+        stream.getTracks().forEach((track) => track.stop());
+        throw new Error("Ekran görüntüsü alınamadı.");
+      }
+      screenTrack.contentHint = "detail";
+
       const shareAccepted = await updateVoiceState(currentUserId, {
         screenOn: true,
       });
       if (!shareAccepted) {
-        await replaceLocalTrack("screen", null);
         stream.getTracks().forEach((track) => track.stop());
-        screenStreamRef.current = null;
-        setLocalScreenStream(null);
         return;
       }
-      setScreenOn(true);
+
+      try {
+        screenStreamRef.current = stream;
+        setLocalScreenStream(stream);
+        await replaceLocalTrack("screen", stream);
+        screenTrack.addEventListener(
+          "ended",
+          () => void stopScreenShare(),
+          { once: true },
+        );
+        setScreenOn(true);
+      } catch (error) {
+        screenStreamRef.current = null;
+        setLocalScreenStream(null);
+        stream.getTracks().forEach((track) => track.stop());
+        await updateVoiceState(currentUserId, { screenOn: false });
+        throw error;
+      }
     } catch {
       setMediaError("Ekran paylaşımı başlatılamadı.");
     }

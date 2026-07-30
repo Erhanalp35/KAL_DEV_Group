@@ -9,9 +9,9 @@
 | --- | --- |
 | Güncel aşama | Aşama 6 — Canlı sesli oda deneyimi ve moderasyon |
 | Durum | Doğrulanıyor |
-| Sıradaki işlem | Coolify dağıtımından sonra iki farklı fiziksel ağda seçilen bağlantının `TURN RELAY` olduğunu ve çift yönlü sesi doğrulamak |
+| Sıradaki işlem | Coolify dağıtımından sonra iki farklı fiziksel ağda ses sürekliliğini, kamera akıcılığını ve ekran paylaşımını doğrulamak |
 | Son güncelleme | 30 Temmuz 2026 |
-| Son kalite kapısı | 30 Temmuz 2026: profil medyası otomatik kayıt, zorunlu TURN relay, ESLint, TypeScript ve production build başarılı |
+| Son kalite kapısı | 30 Temmuz 2026: WebRTC medya önceliği ve ekran paylaşımı düzeltmeleri; ESLint, TypeScript ve production build başarılı |
 
 ## Durum anahtarı
 
@@ -506,6 +506,34 @@ Durum: **Kod ve profil yükleme akışı doğrulandı; production ses testi bekl
 - [x] ESLint, TypeScript ve production build kalite kapıları başarıyla geçti.
 - [ ] Coolify dağıtımından sonra iki fiziksel cihazda `BAĞLI · TURN RELAY` durumu
   ve çift yönlü gerçek mikrofon sesi doğrulanacak.
+
+## 30 Temmuz 2026 — Ses, kamera ve ekran paylaşımı kararlılığı
+
+Durum: **Kod doğrulandı; production iki cihaz testi bekleniyor**
+
+- [x] Sesin iletildiği kullanıcı testiyle TURN ve temel sinyalleşmenin çalıştığı
+  doğrulandı.
+- [x] Mikrofon, kamera veya ekran açılıp kapandığında bütün eşlerde gereksiz SDP
+  pazarlığı başlatan akış kaldırıldı; yalnızca medya türünün ilk yayınında pazarlık
+  yapılıyor.
+- [x] Mikrofon RTP gönderimi yüksek önceliğe alındı ve 64 Kbit/sn ses bütçesiyle
+  video trafiğinden ayrıldı.
+- [x] Kamera 960×540 hedef, en fazla 1280×720 ve 24 kare/sn yakalama profiline;
+  gönderici tarafı 700 Kbit/sn ve 20 kare/sn sınırına alındı.
+- [x] Ekran paylaşımı en fazla 1920×1080, 20 kare/sn yakalama ve 1,6 Mbit/sn,
+  15 kare/sn gönderim profiline alındı.
+- [x] Mikrofon yakalamada yankı engelleme, gürültü bastırma, otomatik kazanç,
+  mono kanal ve 48 kHz tercihleri seçili cihaz kullanılırken de korunuyor.
+- [x] Konuşma göstergesinin her kısa sessizlikte veritabanına istek göndermesi
+  engellendi; 650 ms bırakma gecikmesi ve 400 ms durum güncelleme sınırı eklendi.
+- [x] Ekran paylaşımında önce oda genelindeki tek paylaşım kilidi alınıyor, sonra
+  görüntü izi eşlere yayınlanıyor; yayın başarısızsa durum ve medya eksiksiz geri
+  alınıyor.
+- [x] Ekran paylaşımını durdurma işlemi çift `ended` olayı ve kullanıcı tıklaması
+  yarışına karşı idempotent hâle getirildi.
+- [x] TypeScript, ESLint ve production build kalite kapıları başarıyla geçti.
+- [ ] Coolify dağıtımından sonra iki fiziksel cihazda ses sürekliliği, kamera
+  akıcılığı ve ekran paylaşımının merkez sahnede görünmesi doğrulanacak.
 
 ## 27 Temmuz 2026 — Production doğrulama bağlantısı düzeltmesi
 
