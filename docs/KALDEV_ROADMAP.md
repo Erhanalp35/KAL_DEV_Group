@@ -11,7 +11,7 @@
 | Durum | Doğrulanıyor |
 | Sıradaki işlem | Coolify dağıtımından sonra kesintisiz ses, RTP tabanlı konuşma göstergesi ve ekran paylaşımını iki fiziksel cihazla doğrulamak; ardından 200 kişilik medya için LiveKit SFU anahtarlarını sağlamak |
 | Son güncelleme | 30 Temmuz 2026 |
-| Son kalite kapısı | 30 Temmuz 2026: hazır video taşıyıcıları, RTP konuşma algılama ve 200 kişilik oda metadata kapasitesi; Prisma validate/migrate, ESLint, TypeScript ve production build başarılı |
+| Son kalite kapısı | 30 Temmuz 2026: landing hero gerçek platform istatistikleri; localhost veri doğrulaması, ESLint, TypeScript ve production build başarılı |
 
 ## Durum anahtarı
 
@@ -589,6 +589,23 @@ Durum: **Kod ve migration doğrulandı; production medya testi ve SFU bekleniyor
   Gerçek 200 kişilik ses/kamera/ekran için planlanan LiveKit SFU kurulumu ve
   `LIVEKIT_URL`, `NEXT_PUBLIC_LIVEKIT_URL`, `LIVEKIT_API_KEY`,
   `LIVEKIT_API_SECRET` değişkenleri gereklidir.
+
+## 30 Temmuz 2026 — Landing hero gerçek platform istatistikleri
+
+Durum: **Tamamlandı**
+
+- [x] Hero istatistiklerindeki `120+`, `2.400+`, `540+` ve `38` sahte değerleri
+  kaldırıldı.
+- [x] Oyun projesi sayısı herkese açık, taslak veya iptal edilmemiş gerçek oyun
+  projelerinden hesaplanıyor.
+- [x] Aktif geliştirici sayısı e-postası doğrulanmış ve hesabı etkin gerçek
+  kullanıcılardan hesaplanıyor.
+- [x] Tasarım sayısı yayımlanmış tamamlanmış tasarım kayıtlarından hesaplanıyor.
+- [x] Canlı oda sayısı son 45 saniyede etkin katılımcısı bulunan açık odalardan
+  PostgreSQL zamanı kullanılarak hesaplanıyor.
+- [x] Localhost üzerinde gerçek değerler `1 oyun projesi`, `6 aktif geliştirici`,
+  `0 tasarım` ve `0 canlı oda` olarak doğrulandı.
+- [x] TypeScript, ESLint ve production build başarılı.
 
 ## 27 Temmuz 2026 — Production doğrulama bağlantısı düzeltmesi
 

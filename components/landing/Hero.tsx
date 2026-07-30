@@ -23,33 +23,35 @@ import HeroPreview from "./HeroPreview";
 const PARALLAX_DISTANCE = 6;
 
 type HeroStat = {
-  value: string;
   label: string;
   icon: LucideIcon;
   iconClassName: string;
 };
 
-const HERO_STATS: HeroStat[] = [
+export type LandingHeroStats = {
+  gameProjects: number;
+  activeDevelopers: number;
+  designs: number;
+  liveRooms: number;
+};
+
+const HERO_STAT_META: HeroStat[] = [
   {
-    value: "120+",
     label: "Oyun Projesi",
     icon: Gamepad2,
     iconClassName: "bg-violet-500/10 text-violet-400",
   },
   {
-    value: "2.400+",
     label: "Aktif Geliştirici",
     icon: Users,
     iconClassName: "bg-blue-500/10 text-blue-400",
   },
   {
-    value: "540+",
     label: "Tasarım",
     icon: Palette,
     iconClassName: "bg-fuchsia-500/10 text-fuchsia-400",
   },
   {
-    value: "38",
     label: "Canlı Oda",
     icon: Mic2,
     iconClassName: "bg-emerald-500/10 text-emerald-400",
@@ -88,10 +90,17 @@ function FloatingIcon({
   );
 }
 
-function HeroStats() {
+function HeroStats({ stats }: { stats: LandingHeroStats }) {
+  const values = [
+    stats.gameProjects,
+    stats.activeDevelopers,
+    stats.designs,
+    stats.liveRooms,
+  ];
+
   return (
     <div className="mt-8 grid grid-cols-2 gap-3 min-[1100px]:grid-cols-4">
-      {HERO_STATS.map((stat, index) => {
+      {HERO_STAT_META.map((stat, index) => {
         const Icon = stat.icon;
 
         return (
@@ -107,7 +116,7 @@ function HeroStats() {
             </span>
             <span>
               <strong className="block text-xl font-bold tracking-[-0.025em] text-[var(--kal-text)] sm:text-2xl">
-                {stat.value}
+                {values[index].toLocaleString("tr-TR")}
               </strong>
               <span className="mt-1 block whitespace-nowrap text-[10px] font-medium text-[var(--kal-muted)] sm:text-[11px]">
                 {stat.label}
@@ -120,7 +129,7 @@ function HeroStats() {
   );
 }
 
-export default function Hero() {
+export default function Hero({ stats }: { stats: LandingHeroStats }) {
   const heroRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -252,7 +261,7 @@ export default function Hero() {
             </Link>
           </div>
 
-          <HeroStats />
+          <HeroStats stats={stats} />
         </div>
 
         <div className="hero-preview-enter relative isolate mx-auto min-w-0 w-full max-w-[660px] min-[1000px]:ml-auto min-[1000px]:mr-0 min-[1000px]:max-w-[clamp(520px,48vw,680px)]">

@@ -1,5 +1,7 @@
 import Navbar from "@/components/layout/Navbar";
-import Hero from "@/components/landing/Hero";
+import Hero, {
+  type LandingHeroStats,
+} from "@/components/landing/Hero";
 import WhyKalDev from "@/components/landing/WhyKalDev";
 import FeaturedAwards from "@/components/landing/FeaturedAwards";
 import type { Award } from "@/components/landing/AwardCard";
@@ -18,22 +20,66 @@ const AWARD_META = {
 } as const;
 
 export default async function Home() {
-  const savedAwards = await getPrisma().featuredAward.findMany({
-    include: {
-      participants: {
-        orderBy: { position: "asc" },
-        include: { user: { select: { displayName: true } } },
-      },
-      showcaseEntry: {
+  const prisma = getPrisma();
+  const [
+    savedAwards,
+    gameProjects,
+    activeDevelopers,
+    designs,
+    liveRoomRows,
+  ] =
+    await Promise.all([
+      prisma.featuredAward.findMany({
         include: {
-          reactions: { select: { type: true } },
-          _count: {
-            select: { comments: { where: { deletedAt: null } } },
+          participants: {
+            orderBy: { position: "asc" },
+            include: { user: { select: { displayName: true } } },
+          },
+          showcaseEntry: {
+            include: {
+              reactions: { select: { type: true } },
+              _count: {
+                select: { comments: { where: { deletedAt: null } } },
+              },
+            },
           },
         },
-      },
-    },
-  });
+      }),
+      prisma.project.count({
+        where: {
+          kind: "GAME",
+          visibility: "PUBLIC",
+          status: { notIn: ["DRAFT", "CANCELLED"] },
+        },
+      }),
+      prisma.user.count({
+        where: {
+          accountStatus: "ACTIVE",
+          emailVerified: { not: null },
+        },
+      }),
+      prisma.showcaseEntry.count({
+        where: {
+          type: "DESIGN",
+          isPublished: true,
+        },
+      }),
+      prisma.$queryRaw<Array<{ count: bigint }>>`
+        SELECT COUNT(DISTINCT room.id)::bigint AS count
+        FROM "VoiceRoom" AS room
+        INNER JOIN "VoiceRoomParticipant" AS participant
+          ON participant."roomId" = room.id
+        WHERE room."isActive" = true
+          AND participant."isActive" = true
+          AND participant."lastSeenAt" >= NOW() - INTERVAL '45 seconds'
+      `,
+    ]);
+  const heroStats: LandingHeroStats = {
+    gameProjects,
+    activeDevelopers,
+    designs,
+    liveRooms: Number(liveRoomRows[0]?.count ?? 0),
+  };
   const savedBySlot = new Map(savedAwards.map((award) => [award.slot, award]));
   const awards: Award[] = LANDING_AWARD_DEFAULTS.map((fallback, index) => {
     const slot = Object.keys(AWARD_META)[index] as keyof typeof AWARD_META;
@@ -76,7 +122,7 @@ export default async function Home() {
     <>
       <Navbar />
       <main>
-        <Hero />
+        <Hero stats={heroStats} />
         <WhyKalDev />
         <FeaturedAwards awards={awards} />
       </main>
