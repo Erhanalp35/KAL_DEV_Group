@@ -9,9 +9,9 @@
 | --- | --- |
 | Güncel aşama | Aşama 6 — Canlı sesli oda deneyimi ve moderasyon |
 | Durum | Doğrulanıyor |
-| Sıradaki işlem | Coolify dağıtımından sonra kamera gecikmesini ve ekran paylaşımının merkez sahnede görünmesini iki fiziksel cihazla doğrulamak |
+| Sıradaki işlem | Coolify dağıtımından sonra kesintisiz ses, RTP tabanlı konuşma göstergesi ve ekran paylaşımını iki fiziksel cihazla doğrulamak; ardından 200 kişilik medya için LiveKit SFU anahtarlarını sağlamak |
 | Son güncelleme | 30 Temmuz 2026 |
-| Son kalite kapısı | 30 Temmuz 2026: ekran kilidi ve düşük gecikmeli kamera profili; ESLint, TypeScript ve production build başarılı |
+| Son kalite kapısı | 30 Temmuz 2026: hazır video taşıyıcıları, RTP konuşma algılama ve 200 kişilik oda metadata kapasitesi; Prisma validate/migrate, ESLint, TypeScript ve production build başarılı |
 
 ## Durum anahtarı
 
@@ -555,6 +555,37 @@ Durum: **Kod doğrulandı; production iki cihaz testi bekleniyor**
   seviyesine çekildi; kare hızını koruyan kalite düşürme tercihi eklendi.
 - [x] TypeScript, ESLint ve production build kalite kapıları başarıyla geçti.
 - [ ] İki fiziksel cihazla kamera/ekran doğrulaması yapılacak.
+
+## 30 Temmuz 2026 — Kesintisiz medya taşıyıcıları ve 200 kişilik oda sınırı
+
+Durum: **Kod ve migration doğrulandı; production medya testi ve SFU bekleniyor**
+
+- [x] Son gerçek oda kayıtlarında iki kullanıcı için 12 offer, 10 answer ve 30 ICE
+  sinyali oluştuğu ölçüldü; kamera/ekran açılışındaki tekrar pazarlığın çalışan
+  sesi de kestiği kök neden olarak doğrulandı.
+- [x] Seçilen bütün ICE adaylarının Cloudflare UDP relay olduğu doğrulandı; sorun
+  TCP TURN bağlantısı veya eksik relay değildir.
+- [x] Ekran durum API'si geçici oda ve gerçek Auth.js JWT oturumuyla çağrıldı;
+  `200 {"ok":true}` yanıtı doğrulandı ve test verisi temizlendi.
+- [x] Kamera ve ekran için PeerConnection kurulurken ayrı, sabit video taşıyıcıları
+  hazırlanıyor; gerçek medya açıldığında yeniden SDP pazarlığı yerine `replaceTrack`
+  ile aynı RTP göndericisine geçiriliyor.
+- [x] Kamera/ekran kapatıldığında transceiver kaldırılmıyor; düşük maliyetli taşıyıcıya
+  dönülerek ses akışını kesen negotiation fırtınası engelleniyor.
+- [x] Konuşan kişi göstergesi dört saniyelik veritabanı heartbeat sonucundan
+  ayrıldı; uzak RTP synchronization source ses seviyesi 160 ms aralıkla ve 420 ms
+  bırakma süresiyle yerel olarak algılanıyor.
+- [x] Konuşma göstergesi için yapılan gereksiz veritabanı durum istekleri kaldırıldı.
+- [x] Oda oluşturma arayüzü ve sunucu doğrulaması en fazla 200 kişi kabul edecek
+  şekilde güncellendi.
+- [x] `VoiceRoom_capacity` PostgreSQL kısıtı 2–200 aralığına çıkarıldı.
+- [x] `20260730190000_expand_voice_room_capacity` migration'ı Neon'a başarıyla
+  uygulandı.
+- [x] Prisma validate, TypeScript, ESLint ve production build başarılı.
+- [ ] Mevcut P2P mesh bağlantısı 200 eşzamanlı medya kullanıcısını taşıyamaz.
+  Gerçek 200 kişilik ses/kamera/ekran için planlanan LiveKit SFU kurulumu ve
+  `LIVEKIT_URL`, `NEXT_PUBLIC_LIVEKIT_URL`, `LIVEKIT_API_KEY`,
+  `LIVEKIT_API_SECRET` değişkenleri gereklidir.
 
 ## 27 Temmuz 2026 — Production doğrulama bağlantısı düzeltmesi
 

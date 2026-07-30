@@ -16,7 +16,10 @@ export async function createVoiceRoomAction(formData: FormData) {
     ? (privacyValue as "PUBLIC" | "PASSWORD" | "INVITE_ONLY")
     : "PUBLIC";
   const password = String(formData.get("password") ?? "");
-  const capacity = Math.min(50, Math.max(2, Number(formData.get("capacity")) || 12));
+  const capacity = Math.min(
+    200,
+    Math.max(2, Number(formData.get("capacity")) || 12),
+  );
   if (title.length < 2 || (privacy === "PASSWORD" && password.length < 4)) return;
 
   const room = await getPrisma().voiceRoom.create({

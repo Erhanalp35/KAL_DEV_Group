@@ -78,6 +78,7 @@ export default function VoiceRoomExperience({
   const [roomOwnerId, setRoomOwnerId] = useState(ownerId);
   const [roomParticipants, setRoomParticipants] = useState(participants);
   const [microphoneOn, setMicrophoneOn] = useState(false);
+  const [localSpeaking, setLocalSpeaking] = useState(false);
   const [cameraOn, setCameraOn] = useState(false);
   const [screenOn, setScreenOn] = useState(false);
   const [localCameraStream, setLocalCameraStream] =
@@ -115,6 +116,7 @@ export default function VoiceRoomExperience({
     iceProvider,
     mediaStats,
     remoteMedia,
+    remoteSpeakingUserIds,
     replaceLocalTrack,
   } =
     useVoicePeerConnections({
@@ -357,7 +359,7 @@ export default function VoiceRoomExperience({
         ) {
           speakingStateRef.current = true;
           lastSpeakingUpdateAtRef.current = now;
-          void updateVoiceState(currentUserId, { isSpeaking: true });
+          setLocalSpeaking(true);
         }
       } else if (speakingStateRef.current) {
         speakingSilenceStartedAtRef.current ??= now;
@@ -371,7 +373,7 @@ export default function VoiceRoomExperience({
           speakingStateRef.current = false;
           speakingSilenceStartedAtRef.current = null;
           lastSpeakingUpdateAtRef.current = now;
-          void updateVoiceState(currentUserId, { isSpeaking: false });
+          setLocalSpeaking(false);
         }
       }
       frame = window.requestAnimationFrame(measure);
@@ -385,10 +387,10 @@ export default function VoiceRoomExperience({
       if (speakingStateRef.current) {
         speakingStateRef.current = false;
         speakingSilenceStartedAtRef.current = null;
-        void updateVoiceState(currentUserId, { isSpeaking: false });
+        setLocalSpeaking(false);
       }
     };
-  }, [currentUserId, effectiveMicrophoneOn, updateVoiceState]);
+  }, [effectiveMicrophoneOn]);
 
   const ensureMicrophoneStream = async (inputDeviceId = selectedInput) => {
     if (microphoneStreamRef.current) return microphoneStreamRef.current;
@@ -427,6 +429,7 @@ export default function VoiceRoomExperience({
           track.enabled = false;
         });
         setMicrophoneOn(false);
+        setLocalSpeaking(false);
         await updateVoiceState(currentUserId, {
           isMuted: true,
           isSpeaking: false,
@@ -458,6 +461,7 @@ export default function VoiceRoomExperience({
         track.enabled = false;
       });
       setMicrophoneOn(false);
+      setLocalSpeaking(false);
     }
     await updateVoiceState(currentUserId, {
       isDeafened: nextValue,
@@ -662,9 +666,26 @@ export default function VoiceRoomExperience({
     [roomParticipants],
   );
 
+  const displayedParticipants = useMemo(
+    () =>
+      roomParticipants.map((participant) => ({
+        ...participant,
+        isSpeaking:
+          participant.userId === currentUserId
+            ? localSpeaking
+            : remoteSpeakingUserIds.has(participant.userId),
+      })),
+    [
+      currentUserId,
+      localSpeaking,
+      remoteSpeakingUserIds,
+      roomParticipants,
+    ],
+  );
+
   const sortedParticipants = useMemo(
     () =>
-      [...roomParticipants].sort((left, right) => {
+      [...displayedParticipants].sort((left, right) => {
         const score = (participant: VoiceParticipant) =>
           Number(participant.screenOn) * 100 +
           Number(participant.cameraOn) * 50 +
@@ -677,7 +698,7 @@ export default function VoiceRoomExperience({
             100
         );
       }),
-    [orderMap, roomParticipants],
+    [displayedParticipants, orderMap],
   );
 
   const stageItems = useMemo(() => {

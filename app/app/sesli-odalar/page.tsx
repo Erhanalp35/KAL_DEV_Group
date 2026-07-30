@@ -85,7 +85,7 @@ export default async function AppVoiceRoomsPage({
           <textarea name="description" maxLength={220} rows={3} placeholder="Odanın konusu" className="w-full rounded-[13px] border border-white/[0.08] bg-[#0d0e14] p-3 text-sm text-white" />
           <select name="privacy" className="h-11 w-full rounded-[13px] border border-white/[0.08] bg-[#0d0e14] px-3 text-sm text-zinc-200"><option value="PUBLIC">Herkese açık</option><option value="PASSWORD">Şifreli</option><option value="INVITE_ONLY">Yalnız davetliler</option></select>
           <input name="password" type="password" minLength={4} placeholder="Şifreli oda için parola" className="h-11 w-full rounded-[13px] border border-white/[0.08] bg-[#0d0e14] px-3 text-sm text-white" />
-          <label className="block text-xs text-zinc-400">Kapasite<input name="capacity" type="number" min={2} max={50} defaultValue={12} className="mt-2 h-11 w-full rounded-[13px] border border-white/[0.08] bg-[#0d0e14] px-3 text-sm text-white" /></label>
+          <label className="block text-xs text-zinc-400">Kapasite<input name="capacity" type="number" min={2} max={200} defaultValue={12} className="mt-2 h-11 w-full rounded-[13px] border border-white/[0.08] bg-[#0d0e14] px-3 text-sm text-white" /></label>
           <button className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[13px] bg-violet-600 text-sm font-semibold text-white"><Users size={16} /> Odayı Aç</button>
         </form>
       </aside>

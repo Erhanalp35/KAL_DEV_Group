@@ -88,6 +88,9 @@ const CAMERA_MAX_BITRATE = 420_000;
 const CAMERA_MAX_FRAMERATE = 18;
 const SCREEN_MAX_BITRATE = 1_600_000;
 const SCREEN_MAX_FRAMERATE = 15;
+const REMOTE_SPEAKING_POLL_INTERVAL_MS = 160;
+const REMOTE_SPEAKING_RELEASE_MS = 420;
+const REMOTE_SPEAKING_THRESHOLD = 0.012;
 const FALLBACK_ICE_SERVERS: RTCIceServer[] = [
   { urls: "stun:stun.l.google.com:19302" },
   { urls: "stun:stun1.l.google.com:19302" },
@@ -101,6 +104,26 @@ function getTrack(kind: MediaKind, stream: MediaStream | null) {
   return kind === "audio"
     ? stream?.getAudioTracks()[0] ?? null
     : stream?.getVideoTracks()[0] ?? null;
+}
+
+function createPlaceholderVideoStream(
+  width: number,
+  height: number,
+  frameRate: number,
+) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  context?.clearRect(0, 0, width, height);
+  const stream = canvas.captureStream(frameRate);
+  const track = stream.getVideoTracks()[0];
+
+  if (track) {
+    track.contentHint = "detail";
+  }
+
+  return stream;
 }
 
 async function configureSender(
@@ -250,6 +273,11 @@ export default function useVoicePeerConnections({
   const seenSignalIdsRef = useRef(new Set<string>());
   const signalCursorRef = useRef("1970-01-01T00:00:00.000Z");
   const pollingSignalsRef = useRef(false);
+  const placeholderStreamsRef = useRef<{
+    camera: MediaStream | null;
+    screen: MediaStream | null;
+  }>({ camera: null, screen: null });
+  const lastRemoteVoiceAtRef = useRef(new Map<string, number>());
   const [remoteMedia, setRemoteMedia] = useState<
     Record<string, RemoteVoiceMedia>
   >({});
@@ -261,6 +289,30 @@ export default function useVoicePeerConnections({
   >({});
   const [iceProvider, setIceProvider] =
     useState<VoiceIceProvider>("stun");
+  const [remoteSpeakingUserIds, setRemoteSpeakingUserIds] = useState<
+    Set<string>
+  >(() => new Set());
+
+  const getPlaceholderStream = useCallback(
+    (kind: "camera" | "screen") => {
+      const existing = placeholderStreamsRef.current[kind];
+      if (existing) {
+        return existing;
+      }
+
+      const stream =
+        kind === "camera"
+          ? createPlaceholderVideoStream(960, 540, CAMERA_MAX_FRAMERATE)
+          : createPlaceholderVideoStream(
+              1920,
+              1080,
+              SCREEN_MAX_FRAMERATE,
+            );
+      placeholderStreamsRef.current[kind] = stream;
+      return stream;
+    },
+    [],
+  );
 
   const loadIceServers = useCallback(() => {
     iceServersPromiseRef.current ??= fetch(
@@ -377,6 +429,10 @@ export default function useVoicePeerConnections({
         direction: "sendrecv",
       });
       const transceivers = { audio, camera, screen };
+      const initialCameraStream =
+        cameraStreamRef.current ?? getPlaceholderStream("camera");
+      const initialScreenStream =
+        screenStreamRef.current ?? getPlaceholderStream("screen");
       let pendingIceRestart = false;
 
       const bundle: PeerBundle = {
@@ -386,8 +442,8 @@ export default function useVoicePeerConnections({
           (
             [
               ["audio", microphoneStreamRef.current],
-              ["camera", cameraStreamRef.current],
-              ["screen", screenStreamRef.current],
+              ["camera", initialCameraStream],
+              ["screen", initialScreenStream],
             ] as const
           )
             .filter(([, stream]) => Boolean(stream))
@@ -481,14 +537,14 @@ export default function useVoicePeerConnections({
         bindTransceiverStream(
           camera,
           "camera",
-          cameraStreamRef.current,
-          Boolean(cameraStreamRef.current),
+          initialCameraStream,
+          true,
         ),
         bindTransceiverStream(
           screen,
           "screen",
-          screenStreamRef.current,
-          Boolean(screenStreamRef.current),
+          initialScreenStream,
+          true,
         ),
       ]);
 
@@ -596,6 +652,7 @@ export default function useVoicePeerConnections({
     [
       cameraStreamRef,
       currentUserId,
+      getPlaceholderStream,
       loadIceServers,
       microphoneStreamRef,
       onConnectionError,
@@ -734,7 +791,10 @@ export default function useVoicePeerConnections({
   const replaceLocalTrack = useCallback(
     async (kind: MediaKind, stream: MediaStream | null) => {
       const peers = [...peersRef.current.values()];
-      const nextTrack = getTrack(kind, stream);
+      const outgoingStream =
+        stream ??
+        (kind === "audio" ? null : getPlaceholderStream(kind));
+      const nextTrack = getTrack(kind, outgoingStream);
 
       await Promise.all(
         peers.map(async (peer) => {
@@ -744,7 +804,7 @@ export default function useVoicePeerConnections({
           await bindTransceiverStream(
             peer.transceivers[kind],
             kind,
-            stream,
+            outgoingStream,
             isFirstPublication,
           );
 
@@ -755,7 +815,7 @@ export default function useVoicePeerConnections({
         }),
       );
     },
-    [],
+    [getPlaceholderStream],
   );
 
   useEffect(() => {
@@ -780,8 +840,59 @@ export default function useVoicePeerConnections({
         peer.connection.close();
       }
       peers.clear();
+      placeholderStreamsRef.current.camera
+        ?.getTracks()
+        .forEach((track) => track.stop());
+      placeholderStreamsRef.current.screen
+        ?.getTracks()
+        .forEach((track) => track.stop());
+      placeholderStreamsRef.current = {
+        camera: null,
+        screen: null,
+      };
     };
   }, [pollSignals]);
+
+  useEffect(() => {
+    const speakingTimer = window.setInterval(() => {
+      const now = performance.now();
+      const nextSpeakingUserIds = new Set<string>();
+
+      for (const [remoteUserId, peer] of peersRef.current) {
+        const hasVoice = peer.transceivers.audio.receiver
+          .getSynchronizationSources()
+          .some(
+            (source) =>
+              (source.audioLevel ?? 0) >= REMOTE_SPEAKING_THRESHOLD,
+          );
+
+        if (hasVoice) {
+          lastRemoteVoiceAtRef.current.set(remoteUserId, now);
+        }
+
+        const lastVoiceAt =
+          lastRemoteVoiceAtRef.current.get(remoteUserId) ?? 0;
+        if (now - lastVoiceAt <= REMOTE_SPEAKING_RELEASE_MS) {
+          nextSpeakingUserIds.add(remoteUserId);
+        }
+      }
+
+      setRemoteSpeakingUserIds((current) => {
+        if (
+          current.size === nextSpeakingUserIds.size &&
+          [...current].every((userId) =>
+            nextSpeakingUserIds.has(userId),
+          )
+        ) {
+          return current;
+        }
+
+        return nextSpeakingUserIds;
+      });
+    }, REMOTE_SPEAKING_POLL_INTERVAL_MS);
+
+    return () => window.clearInterval(speakingTimer);
+  }, []);
 
   useEffect(() => {
     const statsTimer = window.setInterval(() => {
@@ -865,6 +976,7 @@ export default function useVoicePeerConnections({
     iceProvider,
     mediaStats,
     remoteMedia,
+    remoteSpeakingUserIds,
     replaceLocalTrack,
   };
 }
