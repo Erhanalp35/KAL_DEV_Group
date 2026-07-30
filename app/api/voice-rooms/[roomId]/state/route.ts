@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { Prisma } from "@/generated/prisma/client";
 import { requireCurrentUser } from "@/lib/auth/current-user";
 import { getPrisma } from "@/lib/prisma";
 
@@ -17,7 +18,16 @@ function booleanValue(value: unknown) {
   return typeof value === "boolean" ? value : undefined;
 }
 
-class ScreenShareBusyError extends Error {}
+const STALE_SCREEN_OWNER_MS = 45_000;
+
+function isTransactionConflict(error: unknown) {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "P2034"
+  );
+}
 
 export async function POST(
   request: Request,
@@ -77,38 +87,92 @@ export async function POST(
   }
 
   if (isSelfUpdate && cleanData.screenOn === true) {
-    try {
-      await prisma.$transaction(async (transaction) => {
-        await transaction.$queryRaw`
-          SELECT pg_advisory_xact_lock(hashtext(${roomId}))
-        `;
-        const activeShare = await transaction.voiceRoomParticipant.findFirst({
-          where: {
-            roomId,
-            isActive: true,
-            screenOn: true,
-            userId: { not: user.id },
-          },
-          select: { id: true },
-        });
+    let result: "updated" | "busy" | "missing" | null = null;
 
-        if (activeShare) {
-          throw new ScreenShareBusyError();
+    for (let attempt = 0; attempt < 2 && result === null; attempt += 1) {
+      try {
+        result = await prisma.$transaction(
+          async (transaction) => {
+            const staleBefore = new Date(
+              Date.now() - STALE_SCREEN_OWNER_MS,
+            );
+
+            await transaction.voiceRoomParticipant.updateMany({
+              where: {
+                roomId,
+                isActive: true,
+                lastSeenAt: { lt: staleBefore },
+              },
+              data: {
+                isActive: false,
+                leftAt: new Date(),
+                cameraOn: false,
+                screenOn: false,
+              },
+            });
+
+            const activeShare =
+              await transaction.voiceRoomParticipant.findFirst({
+                where: {
+                  roomId,
+                  isActive: true,
+                  screenOn: true,
+                  userId: { not: user.id },
+                },
+                select: { id: true },
+              });
+
+            if (activeShare) {
+              return "busy" as const;
+            }
+
+            const updated =
+              await transaction.voiceRoomParticipant.updateMany({
+                where: {
+                  roomId,
+                  userId: targetUserId,
+                  isActive: true,
+                },
+                data: cleanData,
+              });
+
+            return updated.count > 0
+              ? ("updated" as const)
+              : ("missing" as const);
+          },
+          {
+            isolationLevel:
+              Prisma.TransactionIsolationLevel.Serializable,
+          },
+        );
+      } catch (error) {
+        if (isTransactionConflict(error) && attempt === 0) {
+          continue;
         }
 
-        await transaction.voiceRoomParticipant.updateMany({
-          where: { roomId, userId: targetUserId, isActive: true },
-          data: cleanData,
-        });
-      });
-    } catch (error) {
-      if (error instanceof ScreenShareBusyError) {
+        console.error("Ekran paylaşımı durumu kaydedilemedi.", error);
         return NextResponse.json(
-          { message: "Bu odada zaten bir ekran paylaşımı açık." },
-          { status: 409 },
+          {
+            message:
+              "Ekran paylaşımı şu anda başlatılamadı. Lütfen tekrar dene.",
+          },
+          { status: 503 },
         );
       }
-      throw error;
+    }
+
+    if (result === "busy") {
+      return NextResponse.json(
+        { message: "Bu odada zaten bir ekran paylaşımı açık." },
+        { status: 409 },
+      );
+    }
+
+    if (result !== "updated") {
+      return NextResponse.json(
+        { message: "Sesli oda katılımın artık etkin değil." },
+        { status: 409 },
+      );
     }
   } else {
     await prisma.voiceRoomParticipant.updateMany({

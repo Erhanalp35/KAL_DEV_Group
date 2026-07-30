@@ -483,9 +483,9 @@ export default function VoiceRoomExperience({
           ...(selectedCamera
             ? { deviceId: { exact: selectedCamera } }
             : {}),
-          width: { ideal: 960, max: 1280 },
-          height: { ideal: 540, max: 720 },
-          frameRate: { ideal: 20, max: 24 },
+          width: { ideal: 640, max: 960 },
+          height: { ideal: 360, max: 540 },
+          frameRate: { ideal: 18, max: 20 },
         },
         audio: false,
       });

@@ -84,8 +84,8 @@ const SIGNAL_POLL_INTERVAL_MS = 650;
 const STATS_POLL_INTERVAL_MS = 2_000;
 const DISCONNECTED_RESTART_DELAY_MS = 2_500;
 const AUDIO_MAX_BITRATE = 64_000;
-const CAMERA_MAX_BITRATE = 700_000;
-const CAMERA_MAX_FRAMERATE = 20;
+const CAMERA_MAX_BITRATE = 420_000;
+const CAMERA_MAX_FRAMERATE = 18;
 const SCREEN_MAX_BITRATE = 1_600_000;
 const SCREEN_MAX_FRAMERATE = 15;
 const FALLBACK_ICE_SERVERS: RTCIceServer[] = [
@@ -121,10 +121,12 @@ async function configureSender(
     encoding.maxBitrate = CAMERA_MAX_BITRATE;
     encoding.maxFramerate = CAMERA_MAX_FRAMERATE;
     encoding.priority = "medium";
+    parameters.degradationPreference = "maintain-framerate";
   } else {
     encoding.maxBitrate = SCREEN_MAX_BITRATE;
     encoding.maxFramerate = SCREEN_MAX_FRAMERATE;
     encoding.priority = "medium";
+    parameters.degradationPreference = "maintain-resolution";
   }
 
   try {

@@ -9,9 +9,9 @@
 | --- | --- |
 | Güncel aşama | Aşama 6 — Canlı sesli oda deneyimi ve moderasyon |
 | Durum | Doğrulanıyor |
-| Sıradaki işlem | Coolify dağıtımından sonra iki farklı fiziksel ağda ses sürekliliğini, kamera akıcılığını ve ekran paylaşımını doğrulamak |
+| Sıradaki işlem | Coolify dağıtımından sonra kamera gecikmesini ve ekran paylaşımının merkez sahnede görünmesini iki fiziksel cihazla doğrulamak |
 | Son güncelleme | 30 Temmuz 2026 |
-| Son kalite kapısı | 30 Temmuz 2026: WebRTC medya önceliği ve ekran paylaşımı düzeltmeleri; ESLint, TypeScript ve production build başarılı |
+| Son kalite kapısı | 30 Temmuz 2026: ekran kilidi ve düşük gecikmeli kamera profili; ESLint, TypeScript ve production build başarılı |
 
 ## Durum anahtarı
 
@@ -518,8 +518,8 @@ Durum: **Kod doğrulandı; production iki cihaz testi bekleniyor**
   yapılıyor.
 - [x] Mikrofon RTP gönderimi yüksek önceliğe alındı ve 64 Kbit/sn ses bütçesiyle
   video trafiğinden ayrıldı.
-- [x] Kamera 960×540 hedef, en fazla 1280×720 ve 24 kare/sn yakalama profiline;
-  gönderici tarafı 700 Kbit/sn ve 20 kare/sn sınırına alındı.
+- [x] Kamera 640×360 hedef, en fazla 960×540 ve 20 kare/sn yakalama profiline;
+  gönderici tarafı 420 Kbit/sn ve 18 kare/sn sınırına alındı.
 - [x] Ekran paylaşımı en fazla 1920×1080, 20 kare/sn yakalama ve 1,6 Mbit/sn,
   15 kare/sn gönderim profiline alındı.
 - [x] Mikrofon yakalamada yankı engelleme, gürültü bastırma, otomatik kazanç,
@@ -532,8 +532,29 @@ Durum: **Kod doğrulandı; production iki cihaz testi bekleniyor**
 - [x] Ekran paylaşımını durdurma işlemi çift `ended` olayı ve kullanıcı tıklaması
   yarışına karşı idempotent hâle getirildi.
 - [x] TypeScript, ESLint ve production build kalite kapıları başarıyla geçti.
-- [ ] Coolify dağıtımından sonra iki fiziksel cihazda ses sürekliliği, kamera
-  akıcılığı ve ekran paylaşımının merkez sahnede görünmesi doğrulanacak.
+- [x] Coolify dağıtımından sonra iki fiziksel cihazda kesintisiz çift yönlü ses
+  kullanıcı tarafından doğrulandı.
+- [ ] Kamera akıcılığı ve ekran paylaşımının merkez sahnede görünmesi iki fiziksel
+  cihazda doğrulanacak.
+
+## 30 Temmuz 2026 — Ekran kilidi ve kamera gecikmesi düzeltmesi
+
+Durum: **Kod doğrulandı; production iki cihaz testi bekleniyor**
+
+- [x] Ekran paylaşımı durumunda Prisma transaction içinden fırlatılan özel hatanın
+  genel 500 yanıtına dönüşerek “Sesli oda ayarı kaydedilemedi” mesajı üretmesi
+  engellendi.
+- [x] Ham advisory-lock sorgusu kaldırıldı; tek ekran paylaşımı kuralı Serializable
+  transaction ve çakışma durumunda güvenli yeniden denemeyle korunuyor.
+- [x] Bağlantısı kesilmiş ve 45 saniyedir heartbeat göndermeyen eski katılımcıların
+  ekran paylaşımı kilidini tutması engellendi.
+- [x] Ekran paylaşımı başarısız olduğunda sunucu artık her durumda açıklayıcı Türkçe
+  JSON hata yanıtı döndürüyor.
+- [x] Ses gönderici ve mikrofon ayarları değiştirilmedi.
+- [x] Kamera yakalama ve RTP profili düşük gecikme için 360p/18 FPS/420 Kbit/sn
+  seviyesine çekildi; kare hızını koruyan kalite düşürme tercihi eklendi.
+- [x] TypeScript, ESLint ve production build kalite kapıları başarıyla geçti.
+- [ ] İki fiziksel cihazla kamera/ekran doğrulaması yapılacak.
 
 ## 27 Temmuz 2026 — Production doğrulama bağlantısı düzeltmesi
 
