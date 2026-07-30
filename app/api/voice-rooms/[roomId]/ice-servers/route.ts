@@ -33,6 +33,13 @@ function getStaticTurnServer() {
   return { urls, username, credential } satisfies RTCIceServer;
 }
 
+function isCloudflareConfigured() {
+  return Boolean(
+    process.env.CLOUDFLARE_TURN_KEY_ID?.trim() &&
+      process.env.CLOUDFLARE_TURN_API_TOKEN?.trim(),
+  );
+}
+
 function getCloudflareTtl() {
   const configuredTtl = Number(process.env.CLOUDFLARE_TURN_TTL_SECONDS);
 
@@ -163,15 +170,20 @@ export async function GET(
 
   const cloudflareIceServers = await getCloudflareIceServers();
   const staticTurnServer = getStaticTurnServer();
+  const cloudflareConfigured = isCloudflareConfigured();
   let provider: IceProvider = "stun";
   let iceServers = DEFAULT_STUN_SERVERS;
+  let warning: string | undefined;
 
   if (cloudflareIceServers) {
     provider = "cloudflare";
-    iceServers = cloudflareIceServers;
+    iceServers = [...DEFAULT_STUN_SERVERS, ...cloudflareIceServers];
   } else if (staticTurnServer) {
     provider = "static";
     iceServers = [...DEFAULT_STUN_SERVERS, staticTurnServer];
+  } else if (cloudflareConfigured) {
+    warning =
+      "Cloudflare TURN kimliği alınamadı. Doğrudan bağlantı deneniyor.";
   }
 
   return NextResponse.json(
@@ -179,6 +191,7 @@ export async function GET(
       iceServers,
       relayConfigured: provider !== "stun",
       provider,
+      warning,
     },
     {
       headers: {

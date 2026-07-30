@@ -1,7 +1,16 @@
 "use client";
 
-import type { ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useFormStatus } from "react-dom";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import {
   ChevronDown,
@@ -61,64 +70,162 @@ function ActionMenu({
   visibility: ProjectVisibilityValue;
 }) {
   const isPublished = visibility === "PUBLIC" && status !== "DRAFT";
+  const menuId = useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const [position, setPosition] = useState({ left: 12, top: 12 });
+
+  const updatePosition = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+
+    const viewportPadding = 12;
+    const gap = 8;
+    const menuWidth = menuRef.current?.offsetWidth ?? 240;
+    const menuHeight = menuRef.current?.offsetHeight ?? 360;
+    const triggerRect = trigger.getBoundingClientRect();
+    const left = Math.min(
+      window.innerWidth - menuWidth - viewportPadding,
+      Math.max(viewportPadding, triggerRect.right - menuWidth),
+    );
+    const fitsBelow =
+      triggerRect.bottom + gap + menuHeight <=
+      window.innerHeight - viewportPadding;
+    const top = fitsBelow
+      ? triggerRect.bottom + gap
+      : Math.max(viewportPadding, triggerRect.top - menuHeight - gap);
+
+    setPosition({ left, top });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (isOpen) updatePosition();
+  }, [isOpen, updatePosition]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (
+        !menuRef.current?.contains(target) &&
+        !triggerRef.current?.contains(target)
+      ) {
+        setIsOpen(false);
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    const reposition = () => updatePosition();
+
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    window.addEventListener("resize", reposition);
+    window.addEventListener("scroll", reposition, true);
+
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+      window.removeEventListener("resize", reposition);
+      window.removeEventListener("scroll", reposition, true);
+    };
+  }, [isOpen, updatePosition]);
 
   return (
-    <details className="group/actions relative">
-      <summary
+    <div className="relative">
+      <button
+        ref={triggerRef}
+        type="button"
         aria-label={`${title} proje işlemlerini aç`}
-        className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-[12px] border border-white/[0.08] bg-white/[0.035] text-zinc-400 transition-colors duration-200 hover:bg-white/[0.07] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/65 [&::-webkit-details-marker]:hidden"
+        aria-controls={menuId}
+        aria-expanded={isOpen}
+        aria-haspopup="menu"
+        onClick={() => {
+          if (!isOpen) updatePosition();
+          setIsOpen((current) => !current);
+        }}
+        className="flex h-10 w-10 items-center justify-center rounded-[12px] border border-white/[0.08] bg-white/[0.035] text-zinc-400 transition-colors duration-200 hover:bg-white/[0.07] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/65"
       >
         <MoreHorizontal aria-hidden="true" size={18} />
-      </summary>
+      </button>
 
-      <div className="absolute right-0 top-[calc(100%+8px)] z-30 w-60 rounded-[17px] border border-white/[0.09] bg-[#11121a]/98 p-2 shadow-[0_24px_60px_rgba(0,0,0,0.48)] backdrop-blur-xl">
-        <Link
-          href={`/app/projeler/${slug}/duzenle`}
-          className="flex h-10 items-center gap-2.5 rounded-xl px-3 text-xs font-medium text-zinc-300 transition-colors duration-200 hover:bg-white/[0.06] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500/65"
-        >
-          <Edit3 aria-hidden="true" size={15} />
-          Düzenle
-        </Link>
-
-        <form action={changeProjectPublicationAction}>
-          <input type="hidden" name="projectId" value={projectId} />
-          <input
-            type="hidden"
-            name="intent"
-            value={isPublished ? "draft" : "publish"}
-          />
-          <PendingActionButton
-            pendingLabel="Güncelleniyor..."
-            className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left text-xs font-medium text-zinc-300 transition-colors duration-200 hover:bg-white/[0.06] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500/65 disabled:cursor-wait disabled:opacity-60"
-          >
-            <Send aria-hidden="true" size={15} />
-            {isPublished ? "Taslağa Al" : "Yayınla"}
-          </PendingActionButton>
-        </form>
-
-        <div className="my-1 h-px bg-white/[0.06]" />
-        <p className="px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.12em] text-zinc-600">
-          Durumu Değiştir
-        </p>
-        {PROJECT_STATUS_OPTIONS.filter(
-          (option) => option.value !== status,
-        ).map((option) => (
-          <form key={option.value} action={changeProjectStatusAction}>
-            <input type="hidden" name="projectId" value={projectId} />
-            <input type="hidden" name="nextStatus" value={option.value} />
-            <PendingActionButton
-              pendingLabel="Güncelleniyor..."
-              className="flex h-9 w-full items-center rounded-xl px-3 text-left text-[11px] font-medium text-zinc-400 transition-colors duration-200 hover:bg-white/[0.055] hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500/65 disabled:cursor-wait disabled:opacity-60"
+      {isOpen && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              ref={menuRef}
+              id={menuId}
+              role="menu"
+              aria-label={`${title} proje işlemleri`}
+              style={{ left: position.left, top: position.top }}
+              className="fixed z-[120] w-60 rounded-[17px] border border-white/[0.09] bg-[#11121a]/98 p-2 shadow-[0_24px_60px_rgba(0,0,0,0.48)] backdrop-blur-xl"
             >
-              {option.label}
-            </PendingActionButton>
-          </form>
-        ))}
+              <Link
+                href={`/app/projeler/${slug}/duzenle`}
+                role="menuitem"
+                onClick={() => setIsOpen(false)}
+                className="flex h-10 items-center gap-2.5 rounded-xl px-3 text-xs font-medium text-zinc-300 transition-colors duration-200 hover:bg-white/[0.06] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500/65"
+              >
+                <Edit3 aria-hidden="true" size={15} />
+                Düzenle
+              </Link>
 
-        <div className="my-1 h-px bg-white/[0.06]" />
-        <DeleteProjectDialog projectId={projectId} projectTitle={title} />
-      </div>
-    </details>
+              <form action={changeProjectPublicationAction}>
+                <input type="hidden" name="projectId" value={projectId} />
+                <input
+                  type="hidden"
+                  name="intent"
+                  value={isPublished ? "draft" : "publish"}
+                />
+                <PendingActionButton
+                  pendingLabel="Güncelleniyor..."
+                  className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left text-xs font-medium text-zinc-300 transition-colors duration-200 hover:bg-white/[0.06] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500/65 disabled:cursor-wait disabled:opacity-60"
+                >
+                  <Send aria-hidden="true" size={15} />
+                  {isPublished ? "Taslağa Al" : "Yayınla"}
+                </PendingActionButton>
+              </form>
+
+              <div className="my-1 h-px bg-white/[0.06]" />
+              <p className="px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.12em] text-zinc-600">
+                Durumu Değiştir
+              </p>
+              {PROJECT_STATUS_OPTIONS.filter(
+                (option) => option.value !== status,
+              ).map((option) => (
+                <form
+                  key={option.value}
+                  action={changeProjectStatusAction}
+                >
+                  <input type="hidden" name="projectId" value={projectId} />
+                  <input
+                    type="hidden"
+                    name="nextStatus"
+                    value={option.value}
+                  />
+                  <PendingActionButton
+                    pendingLabel="Güncelleniyor..."
+                    className="flex h-9 w-full items-center rounded-xl px-3 text-left text-[11px] font-medium text-zinc-400 transition-colors duration-200 hover:bg-white/[0.055] hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500/65 disabled:cursor-wait disabled:opacity-60"
+                  >
+                    {option.label}
+                  </PendingActionButton>
+                </form>
+              ))}
+
+              <div className="my-1 h-px bg-white/[0.06]" />
+              <DeleteProjectDialog
+                projectId={projectId}
+                projectTitle={title}
+              />
+            </div>,
+            document.body,
+          )
+        : null}
+    </div>
   );
 }
 

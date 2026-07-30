@@ -65,7 +65,7 @@ export default function VoiceRoomExperience({
   participants: VoiceParticipant[];
 }) {
   const router = useRouter();
-  const outputAudioRef = useRef<HTMLAudioElement>(null);
+  const testOutputAudioRef = useRef<HTMLAudioElement>(null);
   const microphoneStreamRef = useRef<MediaStream | null>(null);
   const cameraStreamRef = useRef<MediaStream | null>(null);
   const screenStreamRef = useRef<MediaStream | null>(null);
@@ -108,6 +108,7 @@ export default function VoiceRoomExperience({
   const {
     connectionStates,
     iceProvider,
+    mediaStats,
     remoteMedia,
     replaceLocalTrack,
   } =
@@ -139,6 +140,26 @@ export default function VoiceRoomExperience({
   const remoteConnectionStates = remoteParticipantIds.map(
     (userId) => connectionStates[userId] ?? "new",
   );
+  const remoteTransportTypes = remoteParticipantIds.map(
+    (userId) => mediaStats[userId]?.transport ?? "unknown",
+  );
+  const totalAudioBytesSent = remoteParticipantIds.reduce(
+    (total, userId) => total + (mediaStats[userId]?.audioBytesSent ?? 0),
+    0,
+  );
+  const totalAudioBytesReceived = remoteParticipantIds.reduce(
+    (total, userId) => total + (mediaStats[userId]?.audioBytesReceived ?? 0),
+    0,
+  );
+  const selectedTransportLabel =
+    remoteTransportTypes.some((transport) => transport === "relay")
+      ? "TURN RELAY"
+      : remoteTransportTypes.length > 0 &&
+          remoteTransportTypes.every((transport) => transport === "direct")
+        ? "DOĞRUDAN"
+        : iceProvider === "cloudflare" || iceProvider === "static"
+          ? "TURN HAZIR"
+          : "DOĞRUDAN";
   const voiceConnectionStatus =
     remoteParticipantIds.length === 0
       ? "HAZIR"
@@ -505,19 +526,9 @@ export default function VoiceRoomExperience({
     }
   };
 
-  const changeOutput = async (event: ChangeEvent<HTMLSelectElement>) => {
+  const changeOutput = (event: ChangeEvent<HTMLSelectElement>) => {
     const deviceId = event.target.value;
     setSelectedOutput(deviceId);
-    const output = outputAudioRef.current as
-      | (HTMLAudioElement & {
-          setSinkId?: (sinkId: string) => Promise<void>;
-        })
-      | null;
-    try {
-      await output?.setSinkId?.(deviceId);
-    } catch {
-      setMediaError("Seçilen ses çıkışına geçilemedi.");
-    }
   };
 
   const testOutput = async () => {
@@ -531,9 +542,9 @@ export default function VoiceRoomExperience({
       oscillator.frequency.value = 440;
       oscillator.connect(gain);
       gain.connect(destination);
-      if (outputAudioRef.current) {
-        outputAudioRef.current.srcObject = destination.stream;
-        await outputAudioRef.current.play();
+      if (testOutputAudioRef.current) {
+        testOutputAudioRef.current.srcObject = destination.stream;
+        await testOutputAudioRef.current.play();
       }
       oscillator.start();
       oscillator.stop(audioContext.currentTime + 0.25);
@@ -666,7 +677,7 @@ export default function VoiceRoomExperience({
 
   return (
     <div className="-m-4 flex min-h-[calc(100dvh-72px)] flex-col overflow-hidden bg-[#08090d] sm:-m-6 lg:-m-8">
-      <audio ref={outputAudioRef} autoPlay className="hidden" />
+      <audio ref={testOutputAudioRef} autoPlay className="hidden" />
       {roomParticipants
         .filter((participant) => participant.userId !== currentUserId)
         .map((participant) => (
@@ -702,6 +713,9 @@ export default function VoiceRoomExperience({
           </span>
         ) : null}
         <span
+          data-testid="voice-connection-status"
+          data-audio-bytes-sent={totalAudioBytesSent}
+          data-audio-bytes-received={totalAudioBytesReceived}
           className={`ml-auto inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[10px] font-bold ${
             voiceConnectionStatus === "BAĞLI"
               ? "border-emerald-400/15 bg-emerald-500/[0.08] text-emerald-300"
@@ -721,11 +735,7 @@ export default function VoiceRoomExperience({
           />
           {voiceConnectionStatus}
           {remoteParticipantIds.length > 0
-            ? iceProvider === "cloudflare"
-              ? " · TURN"
-              : iceProvider === "static"
-                ? " · TURN YEDEK"
-                : " · DOĞRUDAN"
+            ? ` · ${selectedTransportLabel}`
             : ""}
         </span>
       </header>

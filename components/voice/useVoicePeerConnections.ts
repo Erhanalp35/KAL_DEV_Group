@@ -30,6 +30,13 @@ export type VoicePeerConnectionState =
   | "closed";
 
 export type VoiceIceProvider = "cloudflare" | "static" | "stun";
+export type VoiceTransportType = "relay" | "direct" | "unknown";
+
+export type VoicePeerMediaStats = {
+  audioBytesReceived: number;
+  audioBytesSent: number;
+  transport: VoiceTransportType;
+};
 
 type SignalMessage = {
   id: string;
@@ -41,17 +48,33 @@ type SignalMessage = {
 
 type PeerBundle = {
   connection: RTCPeerConnection;
-  senders: Record<MediaKind, RTCRtpSender>;
   transceivers: Record<MediaKind, RTCRtpTransceiver>;
   pendingCandidates: RTCIceCandidateInit[];
-  isOfferer: boolean;
+  polite: boolean;
+  makingOffer: boolean;
+  ignoreOffer: boolean;
+  settingRemoteAnswer: boolean;
+  negotiationTimer: number | null;
   restartTimer: number | null;
-  renegotiationTimer: number | null;
-  restartConnection: () => Promise<void>;
-  scheduleRenegotiation: () => void;
+  negotiate: (iceRestart?: boolean) => Promise<void>;
+  queueNegotiation: (iceRestart?: boolean) => void;
 };
 
-const SIGNAL_POLL_INTERVAL_MS = 800;
+type StatsRecord = RTCStats & {
+  bytesReceived?: number;
+  bytesSent?: number;
+  candidateType?: RTCIceCandidateType;
+  kind?: string;
+  localCandidateId?: string;
+  mediaType?: string;
+  nominated?: boolean;
+  remoteCandidateId?: string;
+  selectedCandidatePairId?: string;
+  state?: string;
+};
+
+const SIGNAL_POLL_INTERVAL_MS = 650;
+const STATS_POLL_INTERVAL_MS = 2_000;
 const DISCONNECTED_RESTART_DELAY_MS = 2_500;
 const FALLBACK_ICE_SERVERS: RTCIceServer[] = [
   { urls: "stun:stun.l.google.com:19302" },
@@ -68,13 +91,89 @@ function getTrack(kind: MediaKind, stream: MediaStream | null) {
     : stream?.getVideoTracks()[0] ?? null;
 }
 
-async function bindSenderStream(
-  sender: RTCRtpSender,
+async function bindTransceiverStream(
+  transceiver: RTCRtpTransceiver,
   kind: MediaKind,
   stream: MediaStream | null,
 ) {
-  sender.setStreams(...(stream ? [stream] : []));
-  await sender.replaceTrack(getTrack(kind, stream));
+  transceiver.direction = "sendrecv";
+  transceiver.sender.setStreams(...(stream ? [stream] : []));
+  await transceiver.sender.replaceTrack(getTrack(kind, stream));
+}
+
+function getMediaKind(
+  event: RTCTrackEvent,
+  transceivers: Record<MediaKind, RTCRtpTransceiver>,
+): MediaKind {
+  if (event.track.kind === "audio") {
+    return "audio";
+  }
+
+  return event.transceiver === transceivers.screen ? "screen" : "camera";
+}
+
+function getSelectedTransport(stats: RTCStatsReport): VoiceTransportType {
+  let selectedPair: StatsRecord | undefined;
+
+  stats.forEach((rawReport) => {
+    const report = rawReport as StatsRecord;
+
+    if (
+      report.type === "transport" &&
+      report.selectedCandidatePairId
+    ) {
+      selectedPair = stats.get(
+        report.selectedCandidatePairId,
+      ) as StatsRecord | undefined;
+    }
+
+    if (
+      !selectedPair &&
+      report.type === "candidate-pair" &&
+      report.state === "succeeded" &&
+      report.nominated
+    ) {
+      selectedPair = report;
+    }
+  });
+
+  if (!selectedPair) {
+    return "unknown";
+  }
+
+  const localCandidate = stats.get(
+    selectedPair.localCandidateId ?? "",
+  ) as StatsRecord | undefined;
+  const remoteCandidate = stats.get(
+    selectedPair.remoteCandidateId ?? "",
+  ) as StatsRecord | undefined;
+
+  return localCandidate?.candidateType === "relay" ||
+    remoteCandidate?.candidateType === "relay"
+    ? "relay"
+    : "direct";
+}
+
+function readAudioStats(stats: RTCStatsReport) {
+  let audioBytesReceived = 0;
+  let audioBytesSent = 0;
+
+  stats.forEach((rawReport) => {
+    const report = rawReport as StatsRecord;
+    const mediaKind = report.kind ?? report.mediaType;
+
+    if (mediaKind !== "audio") {
+      return;
+    }
+
+    if (report.type === "inbound-rtp") {
+      audioBytesReceived += report.bytesReceived ?? 0;
+    } else if (report.type === "outbound-rtp") {
+      audioBytesSent += report.bytesSent ?? 0;
+    }
+  });
+
+  return { audioBytesReceived, audioBytesSent };
 }
 
 export default function useVoicePeerConnections({
@@ -105,6 +204,9 @@ export default function useVoicePeerConnections({
   const [connectionStates, setConnectionStates] = useState<
     Record<string, VoicePeerConnectionState>
   >({});
+  const [mediaStats, setMediaStats] = useState<
+    Record<string, VoicePeerMediaStats>
+  >({});
   const [iceProvider, setIceProvider] =
     useState<VoiceIceProvider>("stun");
 
@@ -114,25 +216,34 @@ export default function useVoicePeerConnections({
       { cache: "no-store" },
     )
       .then(async (response) => {
-        if (!response.ok) return FALLBACK_ICE_SERVERS;
+        if (!response.ok) {
+          throw new Error("ICE yapılandırması alınamadı.");
+        }
 
         const body = (await response.json()) as {
           iceServers?: RTCIceServer[];
           provider?: VoiceIceProvider;
+          warning?: string;
         };
 
         setIceProvider(body.provider ?? "stun");
+        if (body.warning) {
+          onConnectionError(body.warning);
+        }
         return body.iceServers?.length
           ? body.iceServers
           : FALLBACK_ICE_SERVERS;
       })
       .catch(() => {
         setIceProvider("stun");
+        onConnectionError(
+          "TURN yapılandırması alınamadı. Doğrudan bağlantı deneniyor.",
+        );
         return FALLBACK_ICE_SERVERS;
       });
 
     return iceServersPromiseRef.current;
-  }, [roomId]);
+  }, [onConnectionError, roomId]);
 
   const sendSignal = useCallback(
     async (toUserId: string, type: SignalType, payload: SignalPayload) => {
@@ -143,7 +254,7 @@ export default function useVoicePeerConnections({
       });
 
       if (!response.ok && response.status !== 404) {
-        throw new Error("Ses bağlantısı kurulamadı.");
+        throw new Error("Ses bağlantısı sinyali gönderilemedi.");
       }
     },
     [roomId],
@@ -169,13 +280,27 @@ export default function useVoicePeerConnections({
   const createPeer = useCallback(
     async (remoteUserId: string, initiateOffer: boolean) => {
       const existing = peersRef.current.get(remoteUserId);
-      if (existing) return existing;
+      if (existing) {
+        if (initiateOffer) {
+          existing.queueNegotiation();
+        }
+        return existing;
+      }
 
       const iceServers = await loadIceServers();
       const peerCreatedWhileLoading = peersRef.current.get(remoteUserId);
-      if (peerCreatedWhileLoading) return peerCreatedWhileLoading;
+      if (peerCreatedWhileLoading) {
+        if (initiateOffer) {
+          peerCreatedWhileLoading.queueNegotiation();
+        }
+        return peerCreatedWhileLoading;
+      }
 
-      const connection = new RTCPeerConnection({ iceServers });
+      const connection = new RTCPeerConnection({
+        bundlePolicy: "max-bundle",
+        iceServers,
+        rtcpMuxPolicy: "require",
+      });
       const audio = connection.addTransceiver("audio", {
         direction: "sendrecv",
       });
@@ -185,24 +310,53 @@ export default function useVoicePeerConnections({
       const screen = connection.addTransceiver("video", {
         direction: "sendrecv",
       });
-      const isOfferer = currentUserId < remoteUserId;
-      let restartInProgress = false;
+      const transceivers = { audio, camera, screen };
+      let pendingIceRestart = false;
 
-      const restartConnection = async () => {
-        if (restartInProgress || connection.connectionState === "closed") {
+      const bundle: PeerBundle = {
+        connection,
+        transceivers,
+        pendingCandidates: [],
+        polite: currentUserId > remoteUserId,
+        makingOffer: false,
+        ignoreOffer: false,
+        settingRemoteAnswer: false,
+        negotiationTimer: null,
+        restartTimer: null,
+        negotiate: async () => undefined,
+        queueNegotiation: () => undefined,
+      };
+
+      const negotiate = async (iceRestart = false) => {
+        if (connection.connectionState === "closed") {
           return;
         }
 
-        restartInProgress = true;
+        pendingIceRestart ||= iceRestart;
+
+        if (
+          bundle.makingOffer ||
+          connection.signalingState !== "stable"
+        ) {
+          bundle.queueNegotiation(pendingIceRestart);
+          return;
+        }
+
+        bundle.makingOffer = true;
+        const shouldRestartIce = pendingIceRestart;
+        pendingIceRestart = false;
 
         try {
-          if (!isOfferer) {
-            await sendSignal(remoteUserId, "restart-request", {});
+          const offer = await connection.createOffer({
+            iceRestart: shouldRestartIce,
+          });
+
+          if (connection.signalingState !== "stable") {
+            pendingIceRestart ||= shouldRestartIce;
+            bundle.queueNegotiation(pendingIceRestart);
             return;
           }
 
-          connection.restartIce();
-          const offer = await connection.createOffer({ iceRestart: true });
           await connection.setLocalDescription(offer);
           await sendSignal(
             remoteUserId,
@@ -210,64 +364,30 @@ export default function useVoicePeerConnections({
             connection.localDescription ?? offer,
           );
         } finally {
-          window.setTimeout(() => {
-            restartInProgress = false;
-          }, 1_500);
+          bundle.makingOffer = false;
         }
       };
 
-      const scheduleRenegotiation = () => {
+      const queueNegotiation = (iceRestart = false) => {
+        pendingIceRestart ||= iceRestart;
+
         if (
-          bundle.renegotiationTimer !== null ||
+          bundle.negotiationTimer !== null ||
           connection.connectionState === "closed"
         ) {
           return;
         }
 
-        const negotiateWhenStable = async () => {
-          bundle.renegotiationTimer = null;
-
-          if (connection.connectionState === "closed") {
-            return;
-          }
-
-          if (connection.signalingState !== "stable") {
-            bundle.renegotiationTimer = window.setTimeout(
-              () => void negotiateWhenStable(),
-              250,
-            );
-            return;
-          }
-
-          try {
-            await restartConnection();
-          } catch {
-            onConnectionError("Medya bağlantısı yenilenemedi.");
-          }
-        };
-
-        bundle.renegotiationTimer = window.setTimeout(
-          () => void negotiateWhenStable(),
-          0,
-        );
+        bundle.negotiationTimer = window.setTimeout(() => {
+          bundle.negotiationTimer = null;
+          void negotiate(pendingIceRestart).catch(() =>
+            onConnectionError("Medya bağlantısı yeniden kurulamadı."),
+          );
+        }, 100);
       };
 
-      const bundle: PeerBundle = {
-        connection,
-        senders: {
-          audio: audio.sender,
-          camera: camera.sender,
-          screen: screen.sender,
-        },
-        transceivers: { audio, camera, screen },
-        pendingCandidates: [],
-        isOfferer,
-        restartTimer: null,
-        renegotiationTimer: null,
-        restartConnection,
-        scheduleRenegotiation,
-      };
-
+      bundle.negotiate = negotiate;
+      bundle.queueNegotiation = queueNegotiation;
       peersRef.current.set(remoteUserId, bundle);
       setConnectionStates((current) => ({
         ...current,
@@ -275,43 +395,53 @@ export default function useVoicePeerConnections({
       }));
 
       await Promise.all([
-        bindSenderStream(
-          audio.sender,
+        bindTransceiverStream(
+          audio,
           "audio",
           microphoneStreamRef.current,
         ),
-        bindSenderStream(camera.sender, "camera", cameraStreamRef.current),
-        bindSenderStream(screen.sender, "screen", screenStreamRef.current),
+        bindTransceiverStream(camera, "camera", cameraStreamRef.current),
+        bindTransceiverStream(screen, "screen", screenStreamRef.current),
       ]);
 
       connection.addEventListener("icecandidate", (event) => {
-        if (!event.candidate) return;
+        if (!event.candidate) {
+          return;
+        }
 
         void sendSignal(
           remoteUserId,
           "ice",
           event.candidate.toJSON(),
         ).catch(() =>
-          onConnectionError("Ses bağlantısı yenilenemedi."),
+          onConnectionError("ICE adayı karşı tarafa gönderilemedi."),
         );
       });
 
       connection.addEventListener("track", (event) => {
-        const kind: MediaKind =
-          event.transceiver === bundle.transceivers.audio
-            ? "audio"
-            : event.transceiver === bundle.transceivers.screen
-              ? "screen"
-              : "camera";
-        const remoteStream =
+        const kind = getMediaKind(event, transceivers);
+        const stream =
           event.streams[0] ?? new MediaStream([event.track]);
 
-        setRemoteStream(remoteUserId, kind, remoteStream);
+        setRemoteStream(remoteUserId, kind, stream);
         event.track.addEventListener(
           "ended",
           () => setRemoteStream(remoteUserId, kind, null),
           { once: true },
         );
+      });
+
+      connection.addEventListener("negotiationneeded", () => {
+        bundle.queueNegotiation();
+      });
+
+      connection.addEventListener("signalingstatechange", () => {
+        if (
+          connection.signalingState === "stable" &&
+          pendingIceRestart
+        ) {
+          bundle.queueNegotiation(pendingIceRestart);
+        }
       });
 
       const updateConnectionState = () => {
@@ -331,11 +461,9 @@ export default function useVoicePeerConnections({
 
         if (state === "failed") {
           onConnectionError(
-            "Bir katılımcıyla ses bağlantısı kesildi. Bağlantı yeniden kuruluyor.",
+            "Medya bağlantısı koptu. ICE bağlantısı yenileniyor.",
           );
-          void restartConnection().catch(() =>
-            onConnectionError("Ses bağlantısı yeniden kurulamadı."),
-          );
+          bundle.queueNegotiation(true);
           return;
         }
 
@@ -344,9 +472,7 @@ export default function useVoicePeerConnections({
             bundle.restartTimer = null;
 
             if (connection.connectionState === "disconnected") {
-              void restartConnection().catch(() =>
-                onConnectionError("Ses bağlantısı yeniden kurulamadı."),
-              );
+              bundle.queueNegotiation(true);
             }
           }, DISCONNECTED_RESTART_DELAY_MS);
         }
@@ -358,20 +484,12 @@ export default function useVoicePeerConnections({
       );
       connection.addEventListener("iceconnectionstatechange", () => {
         if (connection.iceConnectionState === "failed") {
-          void restartConnection().catch(() =>
-            onConnectionError("Ses bağlantısı yeniden kurulamadı."),
-          );
+          bundle.queueNegotiation(true);
         }
       });
 
-      if (initiateOffer && isOfferer) {
-        const offer = await connection.createOffer();
-        await connection.setLocalDescription(offer);
-        await sendSignal(
-          remoteUserId,
-          "offer",
-          connection.localDescription ?? offer,
-        );
+      if (initiateOffer) {
+        bundle.queueNegotiation();
       }
 
       return bundle;
@@ -390,70 +508,85 @@ export default function useVoicePeerConnections({
 
   const processSignal = useCallback(
     async (signal: SignalMessage) => {
-      let bundle = peersRef.current.get(signal.fromUserId);
+      const bundle =
+        peersRef.current.get(signal.fromUserId) ??
+        (await createPeer(signal.fromUserId, false));
+      const connection = bundle.connection;
 
       if (signal.type === "restart-request") {
-        bundle ??= await createPeer(signal.fromUserId, false);
+        bundle.queueNegotiation(true);
+        return;
+      }
 
-        if (bundle.isOfferer) {
-          await bundle.restartConnection();
+      if (signal.type === "ice") {
+        const candidate = signal.payload as RTCIceCandidateInit;
+
+        if (bundle.ignoreOffer) {
+          return;
+        }
+
+        if (connection.remoteDescription) {
+          try {
+            await connection.addIceCandidate(candidate);
+          } catch {
+            // Geçersiz veya eski bir ICE adayı diğer sinyalleri kilitlememeli.
+          }
+        } else {
+          bundle.pendingCandidates.push(candidate);
         }
         return;
       }
 
-      if (signal.type === "offer") {
-        bundle ??= await createPeer(signal.fromUserId, false);
+      const description = signal.payload as RTCSessionDescriptionInit;
+      const readyForOffer =
+        !bundle.makingOffer &&
+        (connection.signalingState === "stable" ||
+          bundle.settingRemoteAnswer);
+      const offerCollision =
+        description.type === "offer" && !readyForOffer;
 
-        if (bundle.connection.signalingState === "have-local-offer") {
-          await bundle.connection.setLocalDescription({ type: "rollback" });
+      bundle.ignoreOffer = !bundle.polite && offerCollision;
+      if (bundle.ignoreOffer) {
+        return;
+      }
+
+      bundle.settingRemoteAnswer = description.type === "answer";
+
+      try {
+        if (offerCollision && bundle.polite) {
+          await connection.setLocalDescription({ type: "rollback" });
         }
 
-        await bundle.connection.setRemoteDescription(
-          signal.payload as RTCSessionDescriptionInit,
-        );
+        await connection.setRemoteDescription(description);
+      } finally {
+        bundle.settingRemoteAnswer = false;
+      }
 
-        for (const candidate of bundle.pendingCandidates.splice(0)) {
-          await bundle.connection.addIceCandidate(candidate);
+      for (const candidate of bundle.pendingCandidates.splice(0)) {
+        try {
+          await connection.addIceCandidate(candidate);
+        } catch {
+          // Aday eski bir SDP nesline aitse bağlantı yeni adaylarla devam eder.
         }
+      }
 
-        const answer = await bundle.connection.createAnswer();
-        await bundle.connection.setLocalDescription(answer);
+      if (description.type === "offer") {
+        const answer = await connection.createAnswer();
+        await connection.setLocalDescription(answer);
         await sendSignal(
           signal.fromUserId,
           "answer",
-          bundle.connection.localDescription ?? answer,
+          connection.localDescription ?? answer,
         );
-        return;
-      }
-
-      bundle ??= await createPeer(signal.fromUserId, false);
-
-      if (signal.type === "answer") {
-        if (bundle.connection.signalingState === "have-local-offer") {
-          await bundle.connection.setRemoteDescription(
-            signal.payload as RTCSessionDescriptionInit,
-          );
-
-          for (const candidate of bundle.pendingCandidates.splice(0)) {
-            await bundle.connection.addIceCandidate(candidate);
-          }
-        }
-        return;
-      }
-
-      const candidate = signal.payload as RTCIceCandidateInit;
-
-      if (bundle.connection.remoteDescription) {
-        await bundle.connection.addIceCandidate(candidate);
-      } else {
-        bundle.pendingCandidates.push(candidate);
       }
     },
     [createPeer, sendSignal],
   );
 
   const pollSignals = useCallback(async () => {
-    if (pollingSignalsRef.current) return;
+    if (pollingSignalsRef.current) {
+      return;
+    }
     pollingSignalsRef.current = true;
 
     try {
@@ -463,22 +596,29 @@ export default function useVoicePeerConnections({
         )}`,
         { cache: "no-store" },
       );
-      if (!response.ok) return;
+      if (!response.ok) {
+        return;
+      }
 
-      const body = (await response.json()) as { signals?: SignalMessage[] };
+      const body = (await response.json()) as {
+        signals?: SignalMessage[];
+      };
 
       for (const signal of body.signals ?? []) {
-        if (seenSignalIdsRef.current.has(signal.id)) continue;
+        if (seenSignalIdsRef.current.has(signal.id)) {
+          continue;
+        }
 
         try {
           await processSignal(signal);
-          seenSignalIdsRef.current.add(signal.id);
-          signalCursorRef.current = signal.createdAt;
         } catch {
           onConnectionError(
-            "Ses bağlantısı kurulurken bir sorun oluştu. Bağlantı yeniden denenecek.",
+            "Bir WebRTC sinyali işlenemedi; bağlantı yenileniyor.",
           );
-          break;
+        } finally {
+          // Tek bir bozuk sinyal kuyruğun tamamını sonsuza kadar kilitlememeli.
+          seenSignalIdsRef.current.add(signal.id);
+          signalCursorRef.current = signal.createdAt;
         }
       }
 
@@ -497,16 +637,16 @@ export default function useVoicePeerConnections({
       const peers = [...peersRef.current.values()];
 
       await Promise.all(
-        peers.map(async (peer) => {
-          peer.transceivers[kind].direction = "sendrecv";
-          await bindSenderStream(peer.senders[kind], kind, stream);
-        }),
+        peers.map((peer) =>
+          bindTransceiverStream(
+            peer.transceivers[kind],
+            kind,
+            stream,
+          ),
+        ),
       );
 
-      // Bazı tarayıcılar boş bir göndericiyle kurulan ilk SDP sonrasında
-      // replaceTrack çağrısını medya akışına taşımıyor. İz değişikliğinden sonra
-      // iki tarafı yeniden pazarlığa zorlamak bu tek yönlü ses durumunu giderir.
-      peers.forEach((peer) => peer.scheduleRenegotiation());
+      peers.forEach((peer) => peer.queueNegotiation());
     },
     [],
   );
@@ -524,17 +664,45 @@ export default function useVoicePeerConnections({
       window.clearInterval(pollTimer);
 
       for (const peer of peers.values()) {
+        if (peer.negotiationTimer !== null) {
+          window.clearTimeout(peer.negotiationTimer);
+        }
         if (peer.restartTimer !== null) {
           window.clearTimeout(peer.restartTimer);
-        }
-        if (peer.renegotiationTimer !== null) {
-          window.clearTimeout(peer.renegotiationTimer);
         }
         peer.connection.close();
       }
       peers.clear();
     };
   }, [pollSignals]);
+
+  useEffect(() => {
+    const statsTimer = window.setInterval(() => {
+      void Promise.all(
+        [...peersRef.current.entries()].map(
+          async ([remoteUserId, peer]) => {
+            if (peer.connection.connectionState !== "connected") {
+              return;
+            }
+
+            const stats = await peer.connection.getStats();
+            const audioStats = readAudioStats(stats);
+            const transport = getSelectedTransport(stats);
+
+            setMediaStats((current) => ({
+              ...current,
+              [remoteUserId]: {
+                ...audioStats,
+                transport,
+              },
+            }));
+          },
+        ),
+      );
+    }, STATS_POLL_INTERVAL_MS);
+
+    return () => window.clearInterval(statsTimer);
+  }, []);
 
   useEffect(() => {
     const remoteIds = new Set(
@@ -544,19 +712,21 @@ export default function useVoicePeerConnections({
     for (const remoteUserId of remoteIds) {
       if (!peersRef.current.has(remoteUserId)) {
         void createPeer(remoteUserId, true).catch(() =>
-          onConnectionError("Ses bağlantısı başlatılamadı."),
+          onConnectionError("WebRTC bağlantısı başlatılamadı."),
         );
       }
     }
 
     for (const [remoteUserId, peer] of peersRef.current) {
-      if (remoteIds.has(remoteUserId)) continue;
+      if (remoteIds.has(remoteUserId)) {
+        continue;
+      }
 
+      if (peer.negotiationTimer !== null) {
+        window.clearTimeout(peer.negotiationTimer);
+      }
       if (peer.restartTimer !== null) {
         window.clearTimeout(peer.restartTimer);
-      }
-      if (peer.renegotiationTimer !== null) {
-        window.clearTimeout(peer.renegotiationTimer);
       }
       peer.connection.close();
       peersRef.current.delete(remoteUserId);
@@ -566,6 +736,11 @@ export default function useVoicePeerConnections({
         return next;
       });
       setConnectionStates((current) => {
+        const next = { ...current };
+        delete next[remoteUserId];
+        return next;
+      });
+      setMediaStats((current) => {
         const next = { ...current };
         delete next[remoteUserId];
         return next;
@@ -581,6 +756,7 @@ export default function useVoicePeerConnections({
   return {
     connectionStates,
     iceProvider,
+    mediaStats,
     remoteMedia,
     replaceLocalTrack,
   };

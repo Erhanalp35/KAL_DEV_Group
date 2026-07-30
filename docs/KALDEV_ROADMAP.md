@@ -8,10 +8,10 @@
 | Alan | Değer |
 | --- | --- |
 | Güncel aşama | Aşama 6 — Canlı sesli oda deneyimi ve moderasyon |
-| Durum | Devam Ediyor |
-| Sıradaki işlem | Cloudflare Realtime TURN ortam değişkenlerini Coolify'a ekleyip iki farklı gerçek ağda çift yönlü ses aktarımını doğrulamak |
-| Son güncelleme | 27 Temmuz 2026 |
-| Son kalite kapısı | 27 Temmuz 2026: Cloudflare TURN bağlantısı, ESLint, TypeScript ve production build başarılı |
+| Durum | Doğrulanıyor |
+| Sıradaki işlem | Coolify dağıtımından sonra iki farklı fiziksel ağda seçilen bağlantının `TURN RELAY` olduğunu ve çift yönlü sesi doğrulamak |
+| Son güncelleme | 30 Temmuz 2026 |
+| Son kalite kapısı | 30 Temmuz 2026: proje işlem menüsü, Türkçe veri taraması, ESLint, TypeScript ve production build başarılı |
 
 ## Durum anahtarı
 
@@ -545,3 +545,58 @@ Durum: **Kod doğrulandı; Coolify anahtarları ve gerçek ağ testi bekleniyor*
 - [ ] Coolify'a `CLOUDFLARE_TURN_KEY_ID` ve
   `CLOUDFLARE_TURN_API_TOKEN` değerleri eklenecek.
 - [ ] İki farklı gerçek ağda çift yönlü ses aktarımı doğrulanacak.
+
+## 28 Temmuz 2026 — WebRTC kök neden analizi ve çift yönlü RTP doğrulaması
+
+Durum: **Kod ve iki bağımsız kullanıcı oturumu doğrulandı; production ağ testi bekleniyor**
+
+- [x] Neon sinyalleşme kayıtlarında offer, answer ve iki yönlü ICE adaylarının
+  üretildiği doğrulandı.
+- [x] Host, server-reflexive ve Cloudflare relay adaylarının sinyalleşme katmanından
+  iki kullanıcıya ulaştığı doğrulandı.
+- [x] Eski deterministik teklif/restart akışı kaldırıldı; eşzamanlı teklifler için
+  polite/impolite rollback kullanan perfect negotiation düzeni kuruldu.
+- [x] Tek bir eski veya geçersiz ICE adayının polling kuyruğunu sonsuza kadar
+  kilitlemesi engellendi; sinyaller bağımsız tüketiliyor.
+- [x] Mikrofon, kamera ve ekran izleri kalıcı transceiver göndericilerine
+  `replaceTrack` ile bağlanıyor; stream kimliği SDP'ye ekleniyor.
+- [x] Sonradan açılan mikrofon ve yeniden katılan kullanıcılar
+  `negotiationneeded` üzerinden yeniden pazarlık yapıyor.
+- [x] Her uzak kullanıcı için ayrı autoplay ses elementi, görünür oynatma izni
+  kurtarma eylemi, kişisel ses seviyesi ve çıkış cihazı bağlantısı korundu.
+- [x] `RTCPeerConnection.getStats()` ile gerçek RTP baytları ve seçilen ICE
+  candidate pair ölçülüyor; arayüz artık yalnızca yapılandırılmış sağlayıcıya
+  bakarak yanlış `TURN` durumu göstermiyor.
+- [x] Cloudflare kimlik isteği başarısız olduğunda STUN geri dönüşü kullanıcıya
+  açıkça bildiriliyor; hata sessizce yutulmuyor.
+- [x] İki bağımsız, doğrulanmış kullanıcı oturumunda sentetik ses iziyle A → B
+  yönünde `111166` bayt alım ve sonraki ölçümde `105300` bayt artış doğrulandı.
+- [x] Aynı oturumda B → A yönünde `32110` bayt ses alımı doğrulandı.
+- [x] Alıcı ses elementlerinin `paused=false` ve `readyState=4` durumunda olduğu
+  doğrulandı.
+- [x] Geçici doğrulama kullanıcıları, oda, sinyaller ve tanılama kontrolü
+  testten sonra kaldırıldı.
+- [x] ESLint, TypeScript ve production build kalite kapıları başarıyla geçti.
+- [ ] Coolify dağıtımından sonra iki farklı fiziksel ağda seçilen candidate pair
+  `TURN RELAY` olarak doğrulanacak.
+
+## 30 Temmuz 2026 — Proje işlem menüsü ve Türkçe metin temizliği
+
+Durum: **Tamamlandı**
+
+- [x] Proje kartındaki üç nokta menüsünün kapak alanındaki `overflow-hidden`
+  nedeniyle kırpıldığı tespit edildi.
+- [x] Kompakt işlem menüsü `document.body` üzerinde açılan erişilebilir bir portala
+  taşındı; kart ve kapak sınırlarından bağımsız hâle getirildi.
+- [x] Menü, ekranın kullanılabilir alanını ölçerek yeterli alan yoksa düğmenin
+  üstüne açılıyor; pencere boyutu ve kaydırma sırasında konumunu güncelliyor.
+- [x] Dışarı tıklama ve Escape ile kapanma, odağın tetikleyiciye dönmesi,
+  `aria-expanded`, `aria-controls` ve menu semantiği eklendi.
+- [x] Kaynak dosyaların tamamı mojibake ve bozuk UTF-8 örüntüleri için tarandı;
+  bozuk kaynak metin bulunmadı.
+- [x] Neon kullanıcı metni sütunları tarandı; bozuk karakter içeren tek
+  `ProjectRole` kaydındaki “Ekip Arkadaşı” başlığı, açıklaması, gereksinimleri
+  ve sorumlulukları doğru Türkçe karakterlerle düzeltildi.
+- [x] Düzeltme sonrası veritabanı taramasında bozuk kullanıcı metni kalmadığı
+  doğrulandı.
+- [x] ESLint, TypeScript ve production build kalite kapıları başarıyla geçti.
