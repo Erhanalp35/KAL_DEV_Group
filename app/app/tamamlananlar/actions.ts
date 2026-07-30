@@ -16,7 +16,15 @@ const showcaseSchema = z.object({
   title: z.string().trim().min(3).max(100),
   summary: z.string().trim().min(10).max(220),
   description: z.string().trim().min(30).max(8_000),
-  coverUrl: z.string().trim().startsWith("/uploads/showcase/"),
+  coverUrl: z
+    .string()
+    .trim()
+    .refine(
+      (value) =>
+        value.startsWith("/uploads/showcase/") ||
+        value.startsWith("/api/media/"),
+      "Geçerli bir kapak görseli seç.",
+    ),
   demoUrl: z
     .string()
     .trim()

@@ -130,7 +130,9 @@ export default async function PublicProfilePage({
           className="h-40 bg-[radial-gradient(circle_at_15%_5%,rgba(124,58,237,.48),transparent_42%),radial-gradient(circle_at_90%_20%,rgba(37,99,235,.3),transparent_44%),#11121a] bg-cover bg-center sm:h-52"
           style={
             profile.bannerUrl
-              ? { backgroundImage: `url(${JSON.stringify(profile.bannerUrl)})` }
+              ? {
+                  backgroundImage: `url(${JSON.stringify(profile.bannerUrl)}), radial-gradient(circle at 20% 20%, rgba(124,58,237,.45), transparent 45%), radial-gradient(circle at 85% 5%, rgba(37,99,235,.28), transparent 42%), linear-gradient(#11121a,#11121a)`,
+                }
               : undefined
           }
         />

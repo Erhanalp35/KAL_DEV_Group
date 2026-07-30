@@ -35,6 +35,7 @@ export default function ImageCropUpload({
   const [isUploading, setIsUploading] = useState(false);
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState<"error" | "success">("error");
+  const [failedPreviewUrl, setFailedPreviewUrl] = useState<string | null>(null);
 
   useEffect(
     () => () => {
@@ -151,17 +152,23 @@ export default function ImageCropUpload({
                 : "aspect-video"
           }`}
         >
-          {value ? (
+          {value && value !== failedPreviewUrl ? (
             // Yerel yüklemeler ve kullanıcı tarafından sağlanan kapaklar için sabit kadraj.
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={value}
               alt="Seçilen kapak ön izlemesi"
               className="h-full w-full object-cover"
+              onError={() => setFailedPreviewUrl(value)}
             />
           ) : (
-            <div className="flex h-full items-center justify-center text-zinc-600">
+            <div className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center text-zinc-600">
               <ImagePlus aria-hidden="true" size={28} />
+              {value === failedPreviewUrl ? (
+                <span className="text-xs">
+                  Önceki görsel bulunamadı. Yeni bir görsel seçebilirsin.
+                </span>
+              ) : null}
             </div>
           )}
         </div>

@@ -1,6 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
@@ -58,14 +56,10 @@ export async function POST(request: Request) {
       : file.type === "image/webp"
         ? "webp"
         : "jpg";
+  const assetId = randomUUID();
   const fileName = `${randomUUID()}.${extension}`;
-  const relativeDirectory = path.join("uploads", "showcase");
-  const targetDirectory = path.join(process.cwd(), "public", relativeDirectory);
-  const targetPath = path.join(targetDirectory, fileName);
-  const publicUrl = `/${relativeDirectory.replaceAll("\\", "/")}/${fileName}`;
-
-  await mkdir(targetDirectory, { recursive: true });
-  await writeFile(targetPath, Buffer.from(await file.arrayBuffer()));
+  const fileBytes = Buffer.from(await file.arrayBuffer());
+  const publicUrl = `/api/media/${assetId}`;
 
   const prisma = getPrisma();
   const appliedToProfile = kind === "AVATAR" || kind === "BANNER";
@@ -73,12 +67,14 @@ export async function POST(request: Request) {
   await prisma.$transaction(async (transaction) => {
     await transaction.mediaAsset.create({
       data: {
+        id: assetId,
         ownerId: session.user.id,
         kind,
-        objectKey: `local/${relativeDirectory.replaceAll("\\", "/")}/${fileName}`,
+        objectKey: `database/${assetId}/${fileName}`,
         originalName: file.name || fileName,
         contentType: file.type,
         sizeBytes: file.size,
+        data: fileBytes,
         publicUrl,
       },
       select: { id: true },

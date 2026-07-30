@@ -9,7 +9,10 @@ const optionalUploadedImage = z
   .string()
   .trim()
   .refine(
-    (value) => !value || value.startsWith("/uploads/showcase/"),
+    (value) =>
+      !value ||
+      value.startsWith("/uploads/showcase/") ||
+      value.startsWith("/api/media/"),
     "Görseli bilgisayarından yükle.",
   );
 

@@ -17,6 +17,7 @@ const optionalMediaUrl = z
     (value) =>
       value.length === 0 ||
       value.startsWith("/uploads/showcase/") ||
+      value.startsWith("/api/media/") ||
       /^https?:\/\/\S+$/i.test(value),
     "Geçerli bir profil görseli seç.",
   );

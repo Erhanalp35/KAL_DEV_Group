@@ -11,7 +11,7 @@
 | Durum | Doğrulanıyor |
 | Sıradaki işlem | Coolify dağıtımından sonra kesintisiz ses, RTP tabanlı konuşma göstergesi ve ekran paylaşımını iki fiziksel cihazla doğrulamak; ardından 200 kişilik medya için LiveKit SFU anahtarlarını sağlamak |
 | Son güncelleme | 30 Temmuz 2026 |
-| Son kalite kapısı | 30 Temmuz 2026: uygulama menü sistemi görsel iyileştirmesi; ESLint, TypeScript ve production build başarılı |
+| Son kalite kapısı | 30 Temmuz 2026: kalıcı profil ve uygulama görsel depolaması; migration, ESLint, TypeScript ve production build başarılı |
 
 ## Durum anahtarı
 
@@ -767,3 +767,22 @@ Durum: **Tamamlandı**
 - [x] Korumasız tarayıcı oturumunda `/app` rotasının `/giris` sayfasına yönlendiği
   doğrulandı; uygulama içi görsel oturum testi için giriş yapılmış oturum gerekiyor.
 - [x] ESLint, TypeScript ve production build kalite kapıları başarıyla geçti.
+
+## 30 Temmuz 2026 — Kalıcı görsel depolama ve banner onarımı
+
+Durum: **Tamamlandı**
+
+- [x] Görsellerin çalışan Coolify konteynerindeki `public/uploads` dizinine yazıldığı
+  ve yeni dağıtımlarda dosya kaybolurken veritabanındaki URL'nin kaldığı kök neden
+  olarak doğrulandı.
+- [x] `MediaAsset` modeline kalıcı ikili medya verisi eklendi ve
+  `20260730150000_store_media_bytes` migration'ı Neon'a uygulandı.
+- [x] Yeni yüklemeler veritabanına atomik biçimde kaydediliyor ve
+  `/api/media/[assetId]` üzerinden doğru içerik türüyle sunuluyor.
+- [x] Profil, tamamlanan eser, moderasyon ve mesajlaşma doğrulamaları yeni kalıcı
+  medya adreslerini kabul edecek biçimde güncellendi.
+- [x] Kayıp eski görseller profil düzenleyicide kırık görsel simgesi göstermiyor;
+  kullanıcıya yeni görsel seçme durumu sunuluyor.
+- [x] Profil ve herkese açık profil banner'larında görsel yüklenemese bile kontrollü
+  mor-mavi arka plan korunuyor.
+- [x] Prisma Client üretimi, ESLint, TypeScript ve production build başarıyla geçti.

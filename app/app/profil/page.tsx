@@ -45,7 +45,9 @@ export default async function ProfilePage() {
           className="h-36 bg-[radial-gradient(circle_at_20%_20%,rgba(124,58,237,.45),transparent_45%),radial-gradient(circle_at_85%_5%,rgba(37,99,235,.28),transparent_42%),#11121a] bg-cover bg-center sm:h-44"
           style={
             profile.bannerUrl
-              ? { backgroundImage: `url(${JSON.stringify(profile.bannerUrl)})` }
+              ? {
+                  backgroundImage: `url(${JSON.stringify(profile.bannerUrl)}), radial-gradient(circle at 20% 20%, rgba(124,58,237,.45), transparent 45%), radial-gradient(circle at 85% 5%, rgba(37,99,235,.28), transparent 42%), linear-gradient(#11121a,#11121a)`,
+                }
               : undefined
           }
         />
@@ -121,4 +123,3 @@ function Stat({
     </div>
   );
 }
-

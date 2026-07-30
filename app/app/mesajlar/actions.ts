@@ -172,6 +172,7 @@ export async function updateGroupConversationAction(formData: FormData) {
   const validAvatar =
     !avatarUrl ||
     avatarUrl.startsWith("/uploads/showcase/") ||
+    avatarUrl.startsWith("/api/media/") ||
     /^https?:\/\/\S+$/i.test(avatarUrl);
 
   if (title.length < 2 || !validAvatar) return;
@@ -299,7 +300,8 @@ export async function sendMessageAction(
   const attachmentUrl = String(formData.get("attachmentUrl") ?? "").trim();
   const validAttachment =
     /^https?:\/\/\S+$/i.test(attachmentUrl) ||
-    attachmentUrl.startsWith("/uploads/showcase/");
+    attachmentUrl.startsWith("/uploads/showcase/") ||
+    attachmentUrl.startsWith("/api/media/");
   const clientNonce = String(formData.get("clientNonce") ?? "");
   if (
     (!content && !validAttachment) ||
