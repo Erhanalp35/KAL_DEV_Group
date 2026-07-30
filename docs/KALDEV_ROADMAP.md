@@ -570,6 +570,9 @@ Durum: **Kod ve migration doğrulandı; production medya testi ve SFU bekleniyor
 - [x] Kamera ve ekran için PeerConnection kurulurken ayrı, sabit video taşıyıcıları
   hazırlanıyor; gerçek medya açıldığında yeniden SDP pazarlığı yerine `replaceTrack`
   ile aynı RTP göndericisine geçiriliyor.
+- [x] Eşzamanlı offer çakışmasında oluşan ikinci transceiver üçlüsündeki uzak ekran
+  kanalının kamera olarak sınıflandırılması düzeltildi; her üçlü grubun üçüncü video
+  kanalı artık ekran paylaşımı olarak merkez sahneye bağlanıyor.
 - [x] Kamera/ekran kapatıldığında transceiver kaldırılmıyor; düşük maliyetli taşıyıcıya
   dönülerek ses akışını kesen negotiation fırtınası engelleniyor.
 - [x] Konuşan kişi göstergesi dört saniyelik veritabanı heartbeat sonucundan

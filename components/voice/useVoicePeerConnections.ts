@@ -178,12 +178,23 @@ async function bindTransceiverStream(
 function getMediaKind(
   event: RTCTrackEvent,
   transceivers: Record<MediaKind, RTCRtpTransceiver>,
+  connection: RTCPeerConnection,
 ): MediaKind {
   if (event.track.kind === "audio") {
     return "audio";
   }
 
-  return event.transceiver === transceivers.screen ? "screen" : "camera";
+  if (event.transceiver === transceivers.screen) {
+    return "screen";
+  }
+
+  const transceiverIndex = connection
+    .getTransceivers()
+    .indexOf(event.transceiver);
+
+  return transceiverIndex >= 0 && transceiverIndex % 3 === 2
+    ? "screen"
+    : "camera";
 }
 
 function getSelectedTransport(stats: RTCStatsReport): VoiceTransportType {
@@ -563,7 +574,7 @@ export default function useVoicePeerConnections({
       });
 
       connection.addEventListener("track", (event) => {
-        const kind = getMediaKind(event, transceivers);
+        const kind = getMediaKind(event, transceivers, connection);
         const stream =
           event.streams[0] ?? new MediaStream([event.track]);
 
