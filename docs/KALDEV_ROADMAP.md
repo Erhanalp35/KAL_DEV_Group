@@ -11,7 +11,7 @@
 | Durum | Doğrulanıyor |
 | Sıradaki işlem | Coolify dağıtımından sonra kesintisiz ses, RTP tabanlı konuşma göstergesi ve ekran paylaşımını iki fiziksel cihazla doğrulamak; ardından 200 kişilik medya için LiveKit SFU anahtarlarını sağlamak |
 | Son güncelleme | 30 Temmuz 2026 |
-| Son kalite kapısı | 30 Temmuz 2026: public topluluk duyuruları ve dinamik landing istatistikleri; localhost veri doğrulaması, ESLint, TypeScript ve production build başarılı |
+| Son kalite kapısı | 30 Temmuz 2026: uygulama menü sistemi görsel iyileştirmesi; ESLint, TypeScript ve production build başarılı |
 
 ## Durum anahtarı
 
@@ -746,4 +746,24 @@ Durum: **Tamamlandı**
   ve sorumlulukları doğru Türkçe karakterlerle düzeltildi.
 - [x] Düzeltme sonrası veritabanı taramasında bozuk kullanıcı metni kalmadığı
   doğrulandı.
+- [x] ESLint, TypeScript ve production build kalite kapıları başarıyla geçti.
+
+## 30 Temmuz 2026 — Uygulama menü sistemi görsel iyileştirmesi
+
+Durum: **Tamamlandı**
+
+- [x] Mevcut uygulama rotaları, moderatör yetki filtresi, Auth.js çıkış akışı,
+  bildirim sayacı ve komut paleti davranışları değiştirilmeden korundu.
+- [x] Uzun ve düz sol menü; `Üretim`, `Topluluk`, `Yönetim` ve `Hesap` başlıkları
+  altında daha hızlı taranabilen bir bilgi mimarisine dönüştürüldü.
+- [x] Aktif menü durumu düşük yoğunluklu mor yüzey, ince vurgu çizgisi ve erişilebilir
+  `aria-current` işaretiyle belirginleştirildi.
+- [x] Marka, kullanıcı ve çıkış alanları kontrollü cam yüzeylerle yeniden dengelendi;
+  masaüstü ve mobil panel genişlikleri uygulama kabuğuyla eşleştirildi.
+- [x] Üst çubuktaki sayfa başlığı, arama, bildirim ve profil menüsü daha net bir
+  görsel hiyerarşiye kavuşturuldu.
+- [x] Geçişler 180 ms seviyesinde tutuldu, reduced-motion desteği korundu ve uygulama
+  bağlantılarının ön yüklenmesi açıkça etkinleştirildi.
+- [x] Korumasız tarayıcı oturumunda `/app` rotasının `/giris` sayfasına yönlendiği
+  doğrulandı; uygulama içi görsel oturum testi için giriş yapılmış oturum gerekiyor.
 - [x] ESLint, TypeScript ve production build kalite kapıları başarıyla geçti.

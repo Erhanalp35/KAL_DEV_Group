@@ -38,7 +38,7 @@ export default function AppShell({
   }, [isSidebarOpen]);
 
   return (
-    <div className="min-h-dvh bg-[#08090d] text-zinc-100">
+    <div className="min-h-dvh bg-[#07080c] text-zinc-100">
       <AppSidebar user={user} variant="desktop" />
 
       <button
@@ -47,7 +47,7 @@ export default function AppShell({
         aria-hidden={!isSidebarOpen}
         tabIndex={isSidebarOpen ? 0 : -1}
         onClick={() => setIsSidebarOpen(false)}
-        className={`fixed inset-0 z-40 bg-black/60 backdrop-blur-sm transition-opacity duration-200 lg:hidden ${
+        className={`fixed inset-0 z-40 bg-black/65 backdrop-blur-sm transition-opacity duration-[180ms] lg:hidden ${
           isSidebarOpen
             ? "pointer-events-auto opacity-100"
             : "pointer-events-none opacity-0"
@@ -61,10 +61,10 @@ export default function AppShell({
         onClose={() => setIsSidebarOpen(false)}
       />
 
-      <div className="relative min-h-dvh lg:pl-[280px]">
+      <div className="relative min-h-dvh lg:pl-[292px]">
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 overflow-hidden lg:left-[280px]"
+          className="pointer-events-none fixed inset-0 overflow-hidden lg:left-[292px]"
         >
           <span className="absolute -right-44 -top-52 h-[560px] w-[560px] rounded-full bg-blue-700/[0.07] blur-[150px]" />
           <span className="absolute -left-44 top-1/3 h-[520px] w-[520px] rounded-full bg-violet-700/[0.08] blur-[150px] lg:left-[-220px]" />
@@ -78,7 +78,7 @@ export default function AppShell({
           onSidebarToggle={() => setIsSidebarOpen((current) => !current)}
         />
 
-        <main className="relative z-10 mx-auto w-full max-w-[1500px] px-4 py-7 sm:px-6 sm:py-9 lg:px-8 lg:py-10">
+        <main className="relative z-10 mx-auto w-full max-w-[1500px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-9">
           {children}
         </main>
       </div>

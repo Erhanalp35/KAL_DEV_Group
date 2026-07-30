@@ -38,6 +38,7 @@ export default function AppTopbar({
   const profileMenuRef = useRef<HTMLDivElement>(null);
   const pageTitle = getAppPageTitle(pathname);
   const displayName = getUserDisplayName(user);
+  const isNotificationsPage = pathname.startsWith("/app/bildirimler");
 
   useEffect(() => {
     const handlePointerDown = (event: PointerEvent) => {
@@ -76,49 +77,63 @@ export default function AppTopbar({
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[#08090d]/80 backdrop-blur-2xl">
-      <div className="flex h-[72px] items-center gap-3 px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 border-b border-white/[0.055] bg-[#08090d]/[0.84] shadow-[0_14px_42px_rgba(0,0,0,0.12)] backdrop-blur-2xl">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-8 bottom-0 h-px bg-white/[0.025]"
+      />
+      <div className="relative flex h-[76px] items-center gap-3 px-4 sm:px-6 lg:px-8">
         <button
           type="button"
           onClick={onSidebarToggle}
           aria-label={isSidebarOpen ? "Yan menüyü kapat" : "Yan menüyü aç"}
           aria-expanded={isSidebarOpen}
           aria-controls="app-mobile-sidebar"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] border border-white/[0.08] bg-white/[0.04] text-zinc-300 transition-colors duration-200 hover:bg-white/[0.08] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/70 lg:hidden"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] border border-white/[0.075] bg-white/[0.035] text-zinc-400 transition-[border-color,background-color,color] duration-[180ms] hover:border-white/[0.12] hover:bg-white/[0.07] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/70 lg:hidden"
         >
           <Menu aria-hidden="true" size={20} />
         </button>
 
         <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-zinc-600">
-            KAL DEV
+          <p className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.16em] text-zinc-600">
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 rounded-full bg-violet-400 shadow-[0_0_9px_rgba(167,139,250,0.45)]"
+            />
+            Çalışma alanı
           </p>
-          <h1 className="truncate text-base font-semibold tracking-[-0.02em] text-zinc-100 sm:text-lg">
+          <h1 className="mt-0.5 truncate text-base font-semibold tracking-[-0.025em] text-zinc-100 sm:text-[17px]">
             {pageTitle}
           </h1>
         </div>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2.5">
           <button
             type="button"
             onClick={() => setIsSearchOpen(true)}
             aria-label="KAL DEV içinde ara"
             title="Tamamlanan oyun veya tasarım ara"
-            className="group flex h-11 w-11 items-center justify-center gap-2 rounded-[14px] border border-white/[0.08] bg-white/[0.04] text-zinc-400 transition-[width,color,background-color,border-color] duration-200 ease-out hover:border-violet-400/20 hover:bg-white/[0.07] hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/70 sm:w-[210px] sm:justify-start sm:px-3.5"
+            className="group flex h-11 w-11 items-center justify-center gap-2 rounded-[14px] border border-white/[0.07] bg-white/[0.03] text-zinc-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.025)] transition-[width,color,background-color,border-color,transform] duration-[180ms] ease-out hover:-translate-y-px hover:border-violet-400/[0.22] hover:bg-white/[0.055] hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/70 motion-reduce:transform-none sm:w-[240px] sm:justify-start sm:px-3.5 min-[1200px]:w-[280px]"
           >
             <Search aria-hidden="true" size={18} className="shrink-0" />
             <span className="hidden min-w-0 flex-1 truncate text-left text-sm sm:inline">
               Oyun veya tasarım ara
             </span>
-            <span className="hidden rounded-md border border-white/[0.08] bg-black/20 px-1.5 py-1 text-[9px] font-semibold text-zinc-600 min-[1100px]:inline">
+            <span className="hidden rounded-[7px] border border-white/[0.07] bg-black/20 px-1.5 py-1 text-[9px] font-semibold text-zinc-600 min-[1100px]:inline">
               Ctrl K
             </span>
           </button>
 
           <Link
             href="/app/bildirimler"
+            prefetch
             aria-label="Bildirimleri görüntüle"
-            className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] border border-white/[0.08] bg-white/[0.04] text-zinc-400 transition-colors duration-200 hover:bg-white/[0.08] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/70"
+            aria-current={isNotificationsPage ? "page" : undefined}
+            className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] border transition-[border-color,background-color,color,transform] duration-[180ms] hover:-translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/70 motion-reduce:transform-none ${
+              isNotificationsPage
+                ? "border-violet-400/[0.2] bg-violet-500/[0.11] text-violet-200"
+                : "border-white/[0.07] bg-white/[0.03] text-zinc-500 hover:border-white/[0.12] hover:bg-white/[0.065] hover:text-white"
+            }`}
           >
             <Bell aria-hidden="true" size={18} />
             {unreadNotificationCount > 0 ? (
@@ -135,7 +150,7 @@ export default function AppTopbar({
               aria-label="Profil menüsünü aç"
               aria-haspopup="menu"
               aria-expanded={isProfileOpen}
-              className="flex h-11 items-center gap-2 rounded-[14px] border border-white/[0.08] bg-white/[0.04] p-1.5 pr-2 text-zinc-300 transition-colors duration-200 hover:bg-white/[0.08] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/70 sm:pr-3"
+              className="flex h-11 items-center gap-2 rounded-[14px] border border-white/[0.07] bg-white/[0.03] p-1.5 pr-2 text-zinc-300 transition-[border-color,background-color,color,transform] duration-[180ms] hover:-translate-y-px hover:border-white/[0.12] hover:bg-white/[0.065] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/70 motion-reduce:transform-none sm:pr-3"
             >
               <UserAvatar
                 user={user}
@@ -147,7 +162,7 @@ export default function AppTopbar({
               <ChevronDown
                 aria-hidden="true"
                 size={15}
-                className={`hidden transition-transform duration-200 min-[760px]:block ${
+                className={`hidden transition-transform duration-[180ms] min-[760px]:block ${
                   isProfileOpen ? "rotate-180" : ""
                 }`}
               />
@@ -156,37 +171,42 @@ export default function AppTopbar({
             <div
               role="menu"
               aria-hidden={!isProfileOpen}
-              className={`absolute right-0 top-[calc(100%+10px)] w-56 origin-top-right rounded-[18px] border border-white/[0.09] bg-[#11121a]/95 p-2 shadow-[0_22px_60px_rgba(0,0,0,0.42)] backdrop-blur-2xl transition-[opacity,transform,visibility] duration-200 ease-out ${
+              className={`absolute right-0 top-[calc(100%+10px)] w-[260px] origin-top-right rounded-[20px] border border-white/[0.085] bg-[#101119]/[0.97] p-2.5 shadow-[0_24px_70px_rgba(0,0,0,0.46)] backdrop-blur-2xl transition-[opacity,transform,visibility] duration-[180ms] ease-out ${
                 isProfileOpen
                   ? "visible translate-y-0 opacity-100"
                   : "pointer-events-none invisible -translate-y-1.5 opacity-0"
               } motion-reduce:transform-none motion-reduce:transition-none`}
             >
-              <div className="border-b border-white/[0.06] px-2.5 pb-2.5 pt-1.5">
-                <p className="truncate text-sm font-semibold text-zinc-100">
-                  {displayName}
-                </p>
-                <p className="mt-0.5 truncate text-[11px] text-zinc-500">
-                  {user.kalCode}
-                </p>
+              <div className="flex items-center gap-3 border-b border-white/[0.06] px-2 pb-3 pt-1.5">
+                <UserAvatar user={user} className="h-9 w-9 rounded-xl" />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-zinc-100">
+                    {displayName}
+                  </p>
+                  <p className="mt-0.5 truncate text-[10px] font-medium text-zinc-500">
+                    {user.kalCode}
+                  </p>
+                </div>
               </div>
               <div className="mt-1.5 space-y-1">
                 <Link
                   href="/app/profil"
+                  prefetch
                   role="menuitem"
                   tabIndex={isProfileOpen ? 0 : -1}
                   onClick={() => setIsProfileOpen(false)}
-                  className="flex h-10 items-center gap-2.5 rounded-xl px-2.5 text-xs font-medium text-zinc-400 transition-colors duration-200 hover:bg-white/[0.055] hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500/65"
+                  className="flex h-10 items-center gap-2.5 rounded-xl px-2.5 text-xs font-medium text-zinc-400 transition-colors duration-[180ms] hover:bg-white/[0.055] hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500/65"
                 >
                   <UserRound aria-hidden="true" size={16} />
                   Profil
                 </Link>
                 <Link
                   href="/app/ayarlar"
+                  prefetch
                   role="menuitem"
                   tabIndex={isProfileOpen ? 0 : -1}
                   onClick={() => setIsProfileOpen(false)}
-                  className="flex h-10 items-center gap-2.5 rounded-xl px-2.5 text-xs font-medium text-zinc-400 transition-colors duration-200 hover:bg-white/[0.055] hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500/65"
+                  className="flex h-10 items-center gap-2.5 rounded-xl px-2.5 text-xs font-medium text-zinc-400 transition-colors duration-[180ms] hover:bg-white/[0.055] hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500/65"
                 >
                   <Settings aria-hidden="true" size={16} />
                   Ayarlar
@@ -197,7 +217,7 @@ export default function AppTopbar({
                   tabIndex={isProfileOpen ? 0 : -1}
                   disabled={isSigningOut}
                   onClick={handleSignOut}
-                  className="flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-xs font-medium text-zinc-400 transition-colors duration-200 hover:bg-rose-500/[0.08] hover:text-rose-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rose-400/55 disabled:cursor-wait disabled:opacity-60"
+                  className="flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-xs font-medium text-zinc-400 transition-colors duration-[180ms] hover:bg-rose-500/[0.08] hover:text-rose-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rose-400/55 disabled:cursor-wait disabled:opacity-60"
                 >
                   <LogOut aria-hidden="true" size={16} />
                   {isSigningOut ? "Çıkış yapılıyor..." : "Çıkış Yap"}
