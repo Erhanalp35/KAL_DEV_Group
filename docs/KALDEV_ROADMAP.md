@@ -11,7 +11,7 @@
 | Durum | Doğrulanıyor |
 | Sıradaki işlem | Coolify dağıtımından sonra iki farklı fiziksel ağda seçilen bağlantının `TURN RELAY` olduğunu ve çift yönlü sesi doğrulamak |
 | Son güncelleme | 30 Temmuz 2026 |
-| Son kalite kapısı | 30 Temmuz 2026: proje işlem menüsü, Türkçe veri taraması, ESLint, TypeScript ve production build başarılı |
+| Son kalite kapısı | 30 Temmuz 2026: profil medyası otomatik kayıt, zorunlu TURN relay, ESLint, TypeScript ve production build başarılı |
 
 ## Durum anahtarı
 
@@ -477,6 +477,35 @@ Durum: **Doğrulandı**
 - [x] Localhost kayıt güvenlik kontrolü doğru `409` iş kuralı yanıtına kadar
   ilerletilerek doğrulandı.
 - [x] ESLint, TypeScript ve production build kalite kapıları başarıyla geçti.
+
+## 30 Temmuz 2026 — Profil medyası ve production TURN relay düzeltmesi
+
+Durum: **Kod ve profil yükleme akışı doğrulandı; production ses testi bekleniyor**
+
+- [x] Son medya kayıtları ile kullanıcı profil alanları karşılaştırıldı; dosyaların
+  başarıyla yüklendiği fakat avatar/banner URL’sinin profile ayrıca kaydedilmediği
+  tespit edildi.
+- [x] `AVATAR` ve `BANNER` yüklemeleri medya kaydı ile kullanıcı güncellemesini aynı
+  veritabanı transaction’ında tamamlayacak şekilde düzenlendi.
+- [x] Profil ve uygulama layout önbelleği yüklemenin hemen ardından yenileniyor;
+  ayrıca “Profili Kaydet” düğmesine basmak gerekmiyor.
+- [x] Kırpma bileşenine yükleme başarı durumu ve “profiline uygulandı” geri bildirimi
+  eklendi.
+- [x] Geçici doğrulama hesabıyla avatar ve banner ayrı ayrı seçildi, kırpıldı,
+  yüklendi ve sayfa yenilemesinden sonra kalıcı olduğu doğrulandı.
+- [x] Geçici hesap, medya kayıtları ve yerel test dosyaları doğrulama sonrasında
+  temizlendi.
+- [x] Cloudflare veya statik TURN kullanılabildiğinde WebRTC bağlantısı
+  `iceTransportPolicy: relay` ile yalnızca gerçek relay candidate pair kabul edecek
+  şekilde değiştirildi.
+- [x] Cloudflare TURN yanıtına uygulama STUN yedeği eklenmeye devam ediyor; TURN
+  kimliği alınamazsa kullanıcı görünür hata alıyor ve kontrollü doğrudan bağlantı
+  deneniyor.
+- [x] Seçilen bağlantının `TURN RELAY` olup olmadığı `getStats()` üzerinden
+  ölçülmeye devam ediyor.
+- [x] ESLint, TypeScript ve production build kalite kapıları başarıyla geçti.
+- [ ] Coolify dağıtımından sonra iki fiziksel cihazda `BAĞLI · TURN RELAY` durumu
+  ve çift yönlü gerçek mikrofon sesi doğrulanacak.
 
 ## 27 Temmuz 2026 — Production doğrulama bağlantısı düzeltmesi
 

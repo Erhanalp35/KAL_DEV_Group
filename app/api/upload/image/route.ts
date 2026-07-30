@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { getPrisma } from "@/lib/prisma";
@@ -66,18 +67,42 @@ export async function POST(request: Request) {
   await mkdir(targetDirectory, { recursive: true });
   await writeFile(targetPath, Buffer.from(await file.arrayBuffer()));
 
-  await getPrisma().mediaAsset.create({
-    data: {
-      ownerId: session.user.id,
-      kind,
-      objectKey: `local/${relativeDirectory.replaceAll("\\", "/")}/${fileName}`,
-      originalName: file.name || fileName,
-      contentType: file.type,
-      sizeBytes: file.size,
-      publicUrl,
-    },
-    select: { id: true },
+  const prisma = getPrisma();
+  const appliedToProfile = kind === "AVATAR" || kind === "BANNER";
+
+  await prisma.$transaction(async (transaction) => {
+    await transaction.mediaAsset.create({
+      data: {
+        ownerId: session.user.id,
+        kind,
+        objectKey: `local/${relativeDirectory.replaceAll("\\", "/")}/${fileName}`,
+        originalName: file.name || fileName,
+        contentType: file.type,
+        sizeBytes: file.size,
+        publicUrl,
+      },
+      select: { id: true },
+    });
+
+    if (kind === "AVATAR") {
+      await transaction.user.update({
+        where: { id: session.user.id },
+        data: { avatarUrl: publicUrl },
+        select: { id: true },
+      });
+    } else if (kind === "BANNER") {
+      await transaction.user.update({
+        where: { id: session.user.id },
+        data: { bannerUrl: publicUrl },
+        select: { id: true },
+      });
+    }
   });
 
-  return NextResponse.json({ url: publicUrl });
+  if (appliedToProfile) {
+    revalidatePath("/app", "layout");
+    revalidatePath("/app/profil");
+  }
+
+  return NextResponse.json({ url: publicUrl, appliedToProfile });
 }

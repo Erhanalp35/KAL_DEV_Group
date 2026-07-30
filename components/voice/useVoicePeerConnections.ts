@@ -38,6 +38,12 @@ export type VoicePeerMediaStats = {
   transport: VoiceTransportType;
 };
 
+type IceConfiguration = {
+  iceServers: RTCIceServer[];
+  iceTransportPolicy: RTCIceTransportPolicy;
+  provider: VoiceIceProvider;
+};
+
 type SignalMessage = {
   id: string;
   fromUserId: string;
@@ -194,7 +200,8 @@ export default function useVoicePeerConnections({
   onConnectionError: (message: string) => void;
 }) {
   const peersRef = useRef(new Map<string, PeerBundle>());
-  const iceServersPromiseRef = useRef<Promise<RTCIceServer[]> | null>(null);
+  const iceServersPromiseRef =
+    useRef<Promise<IceConfiguration> | null>(null);
   const seenSignalIdsRef = useRef(new Set<string>());
   const signalCursorRef = useRef("1970-01-01T00:00:00.000Z");
   const pollingSignalsRef = useRef(false);
@@ -226,20 +233,32 @@ export default function useVoicePeerConnections({
           warning?: string;
         };
 
-        setIceProvider(body.provider ?? "stun");
+        const provider = body.provider ?? "stun";
+        setIceProvider(provider);
         if (body.warning) {
           onConnectionError(body.warning);
         }
-        return body.iceServers?.length
-          ? body.iceServers
-          : FALLBACK_ICE_SERVERS;
+        return {
+          iceServers: body.iceServers?.length
+            ? body.iceServers
+            : FALLBACK_ICE_SERVERS,
+          iceTransportPolicy:
+            provider === "cloudflare" || provider === "static"
+              ? "relay"
+              : "all",
+          provider,
+        } satisfies IceConfiguration;
       })
       .catch(() => {
         setIceProvider("stun");
         onConnectionError(
           "TURN yapılandırması alınamadı. Doğrudan bağlantı deneniyor.",
         );
-        return FALLBACK_ICE_SERVERS;
+        return {
+          iceServers: FALLBACK_ICE_SERVERS,
+          iceTransportPolicy: "all",
+          provider: "stun",
+        } satisfies IceConfiguration;
       });
 
     return iceServersPromiseRef.current;
@@ -287,7 +306,7 @@ export default function useVoicePeerConnections({
         return existing;
       }
 
-      const iceServers = await loadIceServers();
+      const iceConfiguration = await loadIceServers();
       const peerCreatedWhileLoading = peersRef.current.get(remoteUserId);
       if (peerCreatedWhileLoading) {
         if (initiateOffer) {
@@ -298,7 +317,9 @@ export default function useVoicePeerConnections({
 
       const connection = new RTCPeerConnection({
         bundlePolicy: "max-bundle",
-        iceServers,
+        iceCandidatePoolSize: 2,
+        iceServers: iceConfiguration.iceServers,
+        iceTransportPolicy: iceConfiguration.iceTransportPolicy,
         rtcpMuxPolicy: "require",
       });
       const audio = connection.addTransceiver("audio", {

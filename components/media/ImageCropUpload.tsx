@@ -34,6 +34,7 @@ export default function ImageCropUpload({
   const [offsetY, setOffsetY] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
   const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState<"error" | "success">("error");
 
   useEffect(
     () => () => {
@@ -46,6 +47,7 @@ export default function ImageCropUpload({
     if (crop?.source.startsWith("blob:")) URL.revokeObjectURL(crop.source);
     setCrop(null);
     setMessage("");
+    setMessageType("error");
   };
 
   const uploadCrop = async () => {
@@ -105,6 +107,7 @@ export default function ImageCropUpload({
         body,
       });
       const result = (await response.json()) as {
+        appliedToProfile?: boolean;
         url?: string;
         message?: string;
       };
@@ -114,8 +117,18 @@ export default function ImageCropUpload({
       }
 
       setValue(result.url);
-      closeCrop();
+      if (crop.source.startsWith("blob:")) {
+        URL.revokeObjectURL(crop.source);
+      }
+      setCrop(null);
+      setMessageType("success");
+      setMessage(
+        result.appliedToProfile
+          ? "Görsel yüklendi ve profiline uygulandı."
+          : "Görsel başarıyla yüklendi.",
+      );
     } catch (error) {
+      setMessageType("error");
       setMessage(
         error instanceof Error ? error.message : "Görsel yüklenemedi.",
       );
@@ -164,6 +177,7 @@ export default function ImageCropUpload({
               event.currentTarget.value = "";
               if (!file) return;
               if (file.size > 8 * 1024 * 1024) {
+                setMessageType("error");
                 setMessage("Kaynak görsel en fazla 8 MB olabilir.");
                 return;
               }
@@ -175,12 +189,18 @@ export default function ImageCropUpload({
               setOffsetX(0);
               setOffsetY(0);
               setMessage("");
+              setMessageType("error");
             }}
           />
         </label>
       </div>
       {message ? (
-        <p role="alert" className="mt-2 text-xs text-rose-300">
+        <p
+          role={messageType === "error" ? "alert" : "status"}
+          className={`mt-2 text-xs ${
+            messageType === "error" ? "text-rose-300" : "text-emerald-300"
+          }`}
+        >
           {message}
         </p>
       ) : null}
