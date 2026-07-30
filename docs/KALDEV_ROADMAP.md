@@ -11,7 +11,7 @@
 | Durum | Doğrulanıyor |
 | Sıradaki işlem | Coolify dağıtımından sonra kesintisiz ses, RTP tabanlı konuşma göstergesi ve ekran paylaşımını iki fiziksel cihazla doğrulamak; ardından 200 kişilik medya için LiveKit SFU anahtarlarını sağlamak |
 | Son güncelleme | 30 Temmuz 2026 |
-| Son kalite kapısı | 30 Temmuz 2026: landing hero gerçek platform istatistikleri; localhost veri doğrulaması, ESLint, TypeScript ve production build başarılı |
+| Son kalite kapısı | 30 Temmuz 2026: public topluluk duyuruları ve dinamik landing istatistikleri; localhost veri doğrulaması, ESLint, TypeScript ve production build başarılı |
 
 ## Durum anahtarı
 
@@ -605,6 +605,24 @@ Durum: **Tamamlandı**
   PostgreSQL zamanı kullanılarak hesaplanıyor.
 - [x] Localhost üzerinde gerçek değerler `1 oyun projesi`, `6 aktif geliştirici`,
   `0 tasarım` ve `0 canlı oda` olarak doğrulandı.
+- [x] TypeScript, ESLint ve production build başarılı.
+
+## 30 Temmuz 2026 — Herkese açık topluluk duyuruları
+
+Durum: **Tamamlandı**
+
+- [x] `/topluluk` sayfasındaki beş sahte oyun, tasarım ve geliştirme günlüğü
+  paylaşımı kaldırıldı.
+- [x] Public topluluk sayfası yalnızca silinmemiş ve moderatör/yönetici tarafından
+  yayımlanmış gerçek `CommunityPost` duyurularını gösteriyor.
+- [x] “Topluluğu Keşfet” düğmesi ve `/app/topluluk` ya da `/giris` yönlendirmesi
+  public sayfadan kaldırıldı.
+- [x] Landing navbarındaki mevcut `Topluluk → /topluluk` bağlantısı korunarak
+  doğrudan resmî duyuru akışına bağlandı.
+- [x] Ana sayfa `force-dynamic` yapıldı; yeni proje, kullanıcı, tasarım veya canlı
+  oda verisi sonraki sayfa isteğinde yeniden hesaplanıyor.
+- [x] Localhost `/topluluk` HTTP 200, gerçek “deneme1” duyurusu görünür, sahte
+  Project Nebula içeriği ve uygulama CTA'sı görünmez olarak doğrulandı.
 - [x] TypeScript, ESLint ve production build başarılı.
 
 ## 27 Temmuz 2026 — Production doğrulama bağlantısı düzeltmesi

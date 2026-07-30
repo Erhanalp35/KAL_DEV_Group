@@ -8,6 +8,8 @@ import type { Award } from "@/components/landing/AwardCard";
 import { LANDING_AWARD_DEFAULTS } from "@/lib/landing/default-awards";
 import { getPrisma } from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
+
 const AWARD_META = {
   WEEKLY_GAME: { category: "Haftanın Oyunu", tone: "violet" },
   WEEKLY_DESIGN: { category: "Haftanın Tasarımı", tone: "blue" },
