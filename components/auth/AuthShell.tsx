@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, Sparkles } from "lucide-react";
 import KalDevLogo from "@/components/brand/KalDevLogo";
+import PreferenceControls from "@/components/preferences/PreferenceControls";
 
 export default function AuthShell({
   eyebrow,
@@ -16,6 +17,7 @@ export default function AuthShell({
 }) {
   return (
     <main className="relative isolate flex min-h-screen items-center justify-center overflow-hidden bg-[var(--kal-background)] px-4 py-10 sm:px-6">
+      <PreferenceControls className="fixed right-4 top-4 z-30 sm:right-6 sm:top-6" />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"

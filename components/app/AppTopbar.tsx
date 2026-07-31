@@ -77,7 +77,7 @@ export default function AppTopbar({
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-white/[0.055] bg-[#08090d]/[0.84] shadow-[0_14px_42px_rgba(0,0,0,0.12)] backdrop-blur-2xl">
+    <header className="sticky top-0 z-30 border-b border-white/[0.055] bg-[var(--app-topbar)] shadow-[0_14px_42px_rgba(0,0,0,0.12)] backdrop-blur-2xl">
       <span
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-8 bottom-0 h-px bg-white/[0.025]"

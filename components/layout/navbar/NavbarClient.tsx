@@ -7,37 +7,10 @@ import MobileNavigation from "./MobileNavigation";
 import NavbarActions, { type NavbarUser } from "./NavbarActions";
 import NavbarBrand from "./NavbarBrand";
 import NavigationDock from "./NavigationDock";
+import { useSitePreferences } from "@/components/preferences/SitePreferencesProvider";
 
 const SCROLL_ACTIVATION_OFFSET = 24;
 const MOBILE_VIEWPORT_QUERY = "(min-width: 768px)";
-const THEME_STORAGE_KEY = "kaldev-theme";
-
-type Theme = "dark" | "light";
-
-function applyTheme(theme: Theme) {
-  document.documentElement.dataset.theme = theme;
-  document.documentElement.style.colorScheme = theme;
-}
-
-function getStoredTheme(): Theme | null {
-  try {
-    const storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
-    return storedTheme === "dark" || storedTheme === "light"
-      ? storedTheme
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-function storeTheme(theme: Theme) {
-  try {
-    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
-  } catch {
-    // The selected theme still applies for the current session.
-  }
-}
-
 function AmbientLights() {
   return (
     <div
@@ -86,28 +59,8 @@ export default function NavbarClient({ user }: { user: NavbarUser | null }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
-  const [theme, setTheme] = useState<Theme>("dark");
+  const { theme, setTheme } = useSitePreferences();
   const headerRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    const storedTheme = getStoredTheme();
-    const preferredTheme: Theme = window.matchMedia(
-      "(prefers-color-scheme: light)",
-    ).matches
-      ? "light"
-      : "dark";
-    const initialTheme =
-      storedTheme === "dark" || storedTheme === "light"
-        ? storedTheme
-        : preferredTheme;
-
-    applyTheme(initialTheme);
-    const themeSyncFrame = window.requestAnimationFrame(() => {
-      setTheme(initialTheme);
-    });
-
-    return () => window.cancelAnimationFrame(themeSyncFrame);
-  }, []);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -169,10 +122,8 @@ export default function NavbarClient({ user }: { user: NavbarUser | null }) {
   };
 
   const toggleTheme = () => {
-    const nextTheme: Theme = theme === "dark" ? "light" : "dark";
+    const nextTheme = theme === "dark" ? "light" : "dark";
 
-    applyTheme(nextTheme);
-    storeTheme(nextTheme);
     setTheme(nextTheme);
   };
 

@@ -6,6 +6,7 @@ import {
   updateSettingsAction,
   type ProfileActionState,
 } from "@/app/app/profil/actions";
+import { useSitePreferences } from "@/components/preferences/SitePreferencesProvider";
 
 type SettingsData = {
   profileVisibility: "PUBLIC" | "MEMBERS_ONLY" | "PRIVATE";
@@ -35,6 +36,7 @@ const notificationOptions = [
 ] as const;
 
 export default function SettingsForm({ settings }: { settings: SettingsData }) {
+  const { locale, setLocale, setTheme } = useSitePreferences();
   const [state, action, isPending] = useActionState(
     updateSettingsAction,
     initialState,
@@ -55,7 +57,20 @@ export default function SettingsForm({ settings }: { settings: SettingsData }) {
         </p>
       ) : null}
 
-      <div className="grid gap-5 md:grid-cols-3">
+      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+        <label className="text-sm font-medium text-zinc-300">
+          Dil
+          <select
+            value={locale}
+            onChange={(event) =>
+              setLocale(event.target.value === "tr" ? "tr" : "en")
+            }
+            className={controlClass}
+          >
+            <option value="en">English</option>
+            <option value="tr">Türkçe</option>
+          </select>
+        </label>
         <label className="text-sm font-medium text-zinc-300">
           Profil görünürlüğü
           <select
@@ -85,6 +100,17 @@ export default function SettingsForm({ settings }: { settings: SettingsData }) {
           <select
             name="theme"
             defaultValue={settings.theme}
+            onChange={(event) => {
+              if (event.target.value === "DARK") setTheme("dark");
+              if (event.target.value === "LIGHT") setTheme("light");
+              if (event.target.value === "SYSTEM") {
+                setTheme(
+                  window.matchMedia("(prefers-color-scheme: light)").matches
+                    ? "light"
+                    : "dark",
+                );
+              }
+            }}
             className={controlClass}
           >
             <option value="SYSTEM">Sistem tercihi</option>
@@ -165,4 +191,3 @@ function Toggle({
     </label>
   );
 }
-

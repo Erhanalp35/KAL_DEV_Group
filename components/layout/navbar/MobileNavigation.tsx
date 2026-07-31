@@ -15,6 +15,7 @@ import {
   PrimaryAction,
   type NavbarUser,
 } from "./NavbarActions";
+import PreferenceControls from "@/components/preferences/PreferenceControls";
 
 type MobileNavigationProps = {
   user: NavbarUser | null;
@@ -67,6 +68,10 @@ export default function MobileNavigation({
         <Search aria-hidden="true" size={18} className="text-violet-400" />
         Tamamlanmış oyun veya tasarım ara
       </button>
+
+      <PreferenceControls
+        className="mb-2 rounded-2xl border border-[var(--kal-border)] bg-[var(--kal-control)] p-1.5"
+      />
 
       <div className="grid gap-0.5">
         {MOBILE_NAVIGATION_ITEMS.map((item) => {

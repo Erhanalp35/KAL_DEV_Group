@@ -38,7 +38,7 @@ export default function AppShell({
   }, [isSidebarOpen]);
 
   return (
-    <div className="min-h-dvh bg-[#07080c] text-zinc-100">
+    <div className="kaldev-app min-h-dvh bg-[var(--app-background)] text-zinc-100">
       <AppSidebar user={user} variant="desktop" />
 
       <button

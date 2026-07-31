@@ -10,8 +10,8 @@
 | Güncel aşama | Aşama 6 — Canlı sesli oda deneyimi ve moderasyon |
 | Durum | Doğrulanıyor |
 | Sıradaki işlem | Coolify dağıtımından sonra kesintisiz ses, RTP tabanlı konuşma göstergesi ve ekran paylaşımını iki fiziksel cihazla doğrulamak; ardından 200 kişilik medya için LiveKit SFU anahtarlarını sağlamak |
-| Son güncelleme | 30 Temmuz 2026 |
-| Son kalite kapısı | 30 Temmuz 2026: kalıcı profil ve uygulama görsel depolaması; migration, ESLint, TypeScript ve production build başarılı |
+| Son güncelleme | 31 Temmuz 2026 |
+| Son kalite kapısı | 31 Temmuz 2026: İngilizce/Türkçe dil seçimi ve ortak açık/koyu tema; tarayıcı doğrulaması, ESLint, TypeScript ve production build başarılı |
 
 ## Durum anahtarı
 
@@ -786,3 +786,23 @@ Durum: **Tamamlandı**
 - [x] Profil ve herkese açık profil banner'larında görsel yüklenemese bile kontrollü
   mor-mavi arka plan korunuyor.
 - [x] Prisma Client üretimi, ESLint, TypeScript ve production build başarıyla geçti.
+
+## 31 Temmuz 2026 — İngilizce/Türkçe dil ve ortak tema sistemi
+
+Durum: **Tamamlandı**
+
+- [x] Varsayılan dil İngilizce olarak ayarlandı; Türkçe seçeneği landing, mobil menü,
+  giriş/kayıt ekranları, uygulama yan menüsü ve ayarlar ekranından erişilebilir oldu.
+- [x] Dil ve tema tercihleri aynı alan adına ait güvenli cookie ile bir yıl boyunca
+  korunuyor; rota yapısı ve Auth.js oturum akışı değiştirilmedi.
+- [x] Landing sayfasındaki eski bağımsız tema durumu ortak tercih sağlayıcısına
+  bağlandı; giriş, kayıt ve `/app` yüzeyleri aynı açık/koyu temayı kullanıyor.
+- [x] Uygulama kabuğu için açık tema yüzey, metin, form ve sınır kontrastları eklendi.
+- [x] Statik arayüz metinleri ile sonradan açılan panel, bildirim ve hata metinlerini
+  kapsayan merkezi İngilizce çeviri katmanı oluşturuldu; kullanıcı içeriği veri
+  kaynağında değiştirilmedi.
+- [x] Dil değişimi aynı rotada kontrollü yenileme kullanıyor; form işlemleri, gerçek
+  zamanlı ses ve mesajlaşma durum yönetimine müdahale etmiyor.
+- [x] Tarayıcıda İngilizce varsayılan, Türkçe geçişi, açık tema ve tercihlerin yenileme
+  sonrasında korunması doğrulandı.
+- [x] ESLint, TypeScript ve production build kalite kapıları başarıyla geçti.

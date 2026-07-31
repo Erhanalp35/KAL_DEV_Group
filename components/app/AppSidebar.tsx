@@ -9,6 +9,7 @@ import KalDevLogo from "@/components/brand/KalDevLogo";
 import { APP_NAVIGATION_ITEMS } from "./navigation";
 import type { AppUser } from "./types";
 import UserAvatar, { getUserDisplayName } from "./UserAvatar";
+import PreferenceControls from "@/components/preferences/PreferenceControls";
 
 type AppSidebarProps = {
   user: AppUser;
@@ -52,7 +53,7 @@ export default function AppSidebar({
       id={isDesktop ? undefined : "app-mobile-sidebar"}
       aria-label="Uygulama menüsü"
       aria-hidden={!isDesktop && !isOpen}
-      className={`fixed inset-y-0 left-0 z-50 flex w-[292px] flex-col overflow-hidden border-r border-white/[0.065] bg-[#0a0b11]/[0.97] shadow-[28px_0_80px_rgba(0,0,0,0.32)] backdrop-blur-2xl ${
+      className={`fixed inset-y-0 left-0 z-50 flex w-[292px] flex-col overflow-hidden border-r border-white/[0.065] bg-[var(--app-sidebar)] shadow-[28px_0_80px_rgba(0,0,0,0.32)] backdrop-blur-2xl ${
         isDesktop
           ? "hidden lg:flex"
           : `transition-transform duration-[180ms] ease-out lg:hidden motion-reduce:transition-none ${
@@ -190,6 +191,10 @@ export default function AppSidebar({
               className="h-2 w-2 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.4)]"
             />
           </Link>
+          <PreferenceControls
+            compact
+            className="mt-1 border-t border-white/[0.055] px-1 pt-2"
+          />
           <button
             type="button"
             tabIndex={interactiveTabIndex}

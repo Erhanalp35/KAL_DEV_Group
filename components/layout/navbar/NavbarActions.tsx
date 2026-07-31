@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Menu, Moon, Rocket, Sun, X } from "lucide-react";
+import PreferenceControls from "@/components/preferences/PreferenceControls";
 
 type Theme = "dark" | "light";
 
@@ -84,6 +85,11 @@ export default function NavbarActions({
 
   return (
     <div className="flex shrink-0 items-center justify-self-end gap-2.5 min-[1250px]:gap-3">
+      <PreferenceControls
+        compact
+        showTheme={false}
+        className="hidden min-[1050px]:flex"
+      />
       <button
         type="button"
         onClick={onThemeToggle}
