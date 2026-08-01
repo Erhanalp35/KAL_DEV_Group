@@ -125,7 +125,7 @@ export default async function ConversationPage({
         />
         <div className="min-w-0">
           <h1 className="truncate font-semibold text-white">{title || "Konuşma"}</h1>
-          <p className="truncate text-xs text-zinc-500">
+          <p data-user-content={isGroup && conversation.description ? "true" : undefined} className="truncate text-xs text-zinc-500">
             {isGroup && conversation.description
               ? conversation.description
               : `${conversation.members.length} katılımcı`}

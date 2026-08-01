@@ -4,13 +4,13 @@ import ts from "typescript";
 
 const ROOTS = ["app", "components", "lib"];
 const requestedPrefix = process.argv[2]?.replaceAll("\\", "/");
+const inventoryMode = process.argv.includes("--inventory");
 const SKIPPED = new Set([
   "lib/i18n/translations.ts",
-  "lib/auth/email-verification.ts",
   "lib/auth/google-auth.ts",
   "lib/projects/slug.ts",
 ]);
-const TURKISH_HINT = /[çÇğĞıİöÖşŞüÜ]|\b(?:ve|veya|ile|için|bir|bu|şu|henüz|yeni|tüm|geri|ileri|oluştur|düzenle|gönder|kaydet|sil|iptal|aç|kapat|giriş|çıkış|proje|oyun|tasarım|kullanıcı|hesap|profil|takım|topluluk|mesaj|bildirim|sesli|oda|başvuru|arkadaş|şifre|e-posta|bulunamadı|başarılı|hata|zorunlu|gerekli|seç|yükle|paylaş|katıl|ayrıl|yayınla|keşfet|ara|aranıyor|bekliyor|kabul|reddet|takip|yorum|beğeni|görüntü|mikrofon|kamera|ekran|herkese|özel|açık|kapalı|davetli|şifreli|önceki|sonraki|dakika|saat|gün|kişi|üye|rol|durum|başlık|açıklama|konum|yetenek|araçlar|ayarlar|tema|dil)\b/iu;
+const TURKISH_HINT = /[çÇğĞıİöÖşŞüÜ]|\b(?:ve|veya|ile|için|bir|bu|şu|henüz|yeni|tüm|geri|ileri|oluştur|düzenle|gönder|kaydet|sil|iptal|aç|kapat|giriş|çıkış|proje|projelerim|oyun|tasarım|kullanıcı|hesap|profil|takım|topluluk|mesaj|bildirim|sesli|oda|odalar|başvuru|arkadaş|şifre|e-posta|bulunamadı|başarılı|hata|zorunlu|gerekli|seç|yükle|paylaş|katıl|ayrıl|yayınla|keşfet|ara|aranıyor|bekliyor|kabul|reddet|takip|yorum|yorumlar|beğeni|görüntü|mikrofon|kamera|ekran|herkese|özel|açık|kapalı|davetli|şifreli|önceki|sonraki|dakika|saat|gün|kişi|üye|rol|durum|başlık|açıklama|konum|yetenek|araçlar|ayarlar|tema|dil|eser|aday|kategori|platform|temel|teknik|hedef|sorumluluklar|deneyim|beklentiler|etkinlik|yetkili|kapasite|yazar|uzaktan|hibrit|yerinde|esnek|hobi|motor|susturuldu)\b/iu;
 
 function walk(directory) {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -46,9 +46,9 @@ for (const root of ROOTS) {
       filePath.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
     );
 
-    function record(node, value) {
+    function record(node, value, force = false) {
       const normalized = value.replace(/\s+/gu, " ").trim();
-      if (!normalized || !TURKISH_HINT.test(normalized)) return;
+      if (!normalized || (!force && !TURKISH_HINT.test(normalized))) return;
       if (/^[/?&.]/u.test(normalized)) return;
       if (/^[a-z0-9]+(?:-[a-z0-9]+)+$/u.test(normalized)) return;
       if (["Erhan Yılmaz", "Ayşe"].includes(normalized)) return;
@@ -63,7 +63,7 @@ for (const root of ROOTS) {
     }
 
     function visit(node) {
-      if (ts.isJsxText(node)) record(node, node.getText(sourceFile));
+      if (ts.isJsxText(node)) record(node, node.getText(sourceFile), inventoryMode);
       if (ts.isStringLiteralLike(node)) {
         const parent = node.parent;
         const isImport =
@@ -71,7 +71,39 @@ for (const root of ROOTS) {
           ts.isExportDeclaration(parent) ||
           ts.isExternalModuleReference(parent);
         const isObjectKey = ts.isPropertyAssignment(parent) && parent.name === node;
-        if (!isImport && !isObjectKey) record(node, node.text);
+        const jsxAttributeName = ts.isJsxAttribute(parent)
+          ? parent.name.getText(sourceFile)
+          : "";
+        const propertyName =
+          ts.isPropertyAssignment(parent) && parent.name
+            ? parent.name.getText(sourceFile).replaceAll(/["']/gu, "")
+            : "";
+        const forceInventory =
+          inventoryMode &&
+          ((ts.isJsxAttribute(parent) &&
+            [
+              "alt",
+              "aria-label",
+              "eyebrow",
+              "label",
+              "placeholder",
+              "term",
+              "title",
+              "value",
+            ].includes(
+              jsxAttributeName,
+            )) ||
+            [
+              "description",
+              "emptyDescription",
+              "emptyTitle",
+              "label",
+              "message",
+              "placeholder",
+              "subtitle",
+              "title",
+            ].includes(propertyName));
+        if (!isImport && !isObjectKey) record(node, node.text, forceInventory);
       }
       if (ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) {
         record(node, node.text);

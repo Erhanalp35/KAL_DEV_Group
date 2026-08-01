@@ -64,10 +64,7 @@ export default function RegisterForm({
     try {
       const response = await fetch("/api/auth/register", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-KALDEV-LANGUAGE": document.documentElement.lang,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           displayName: parsedForm.data.displayName,
           username: parsedForm.data.username,

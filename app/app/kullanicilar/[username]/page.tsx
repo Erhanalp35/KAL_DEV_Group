@@ -197,12 +197,12 @@ export default async function PublicProfilePage({
               @{profile.username} · {profile.kalCode}
             </p>
             {profile.location ? (
-              <p className="mt-3 flex items-center gap-1.5 text-sm text-zinc-400">
+              <p data-user-content className="mt-3 flex items-center gap-1.5 text-sm text-zinc-400">
                 <MapPin aria-hidden="true" size={15} />
                 {profile.location}
               </p>
             ) : null}
-            <p className="mt-5 max-w-3xl whitespace-pre-line text-sm leading-7 text-zinc-300">
+            <p data-user-content={profile.bio ? "true" : undefined} className="mt-5 max-w-3xl whitespace-pre-line text-sm leading-7 text-zinc-300">
               {profile.bio || "Bu kullanıcı henüz kendinden bahsetmedi."}
             </p>
           </div>

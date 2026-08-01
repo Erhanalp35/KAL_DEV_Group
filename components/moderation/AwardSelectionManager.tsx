@@ -112,7 +112,7 @@ function AwardSlot({
               className="aspect-video h-12 rounded-[9px] object-cover"
             />
             <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold text-zinc-200">
+              <span data-user-content className="block truncate text-sm font-semibold text-zinc-200">
                 {entry.title}
               </span>
               <span className="mt-0.5 inline-flex items-center gap-1 text-[10px] text-zinc-500">

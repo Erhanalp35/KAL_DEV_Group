@@ -112,10 +112,7 @@ export default function LoginForm({
     try {
       const response = await fetch("/api/auth/resend-verification", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-KALDEV-LANGUAGE": document.documentElement.lang,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: parsedEmail.data.email }),
       });
       const result = (await response.json()) as { message?: string };

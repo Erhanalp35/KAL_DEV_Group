@@ -61,10 +61,10 @@ export default async function CompletedShowcasePage() {
                     <Icon size={13} />
                     {entry.type === "GAME" ? "Oyun" : "Tasarım"}
                   </span>
-                  <h2 className="mt-2 text-lg font-semibold text-white">
+                  <h2 data-user-content className="mt-2 text-lg font-semibold text-white">
                     {entry.title}
                   </h2>
-                  <p className="mt-1 line-clamp-2 text-xs leading-5 text-zinc-500">
+                  <p data-user-content className="mt-1 line-clamp-2 text-xs leading-5 text-zinc-500">
                     {entry.summary}
                   </p>
                   <p className="mt-3 text-[11px] text-zinc-600">

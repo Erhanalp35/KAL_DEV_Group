@@ -136,9 +136,9 @@ export default async function MessagesPage() {
                     isGroup={conversation.type === "GROUP"}
                   />
                   <div className="min-w-0">
-                    <h2 className="truncate font-medium text-zinc-100">{title || "Konuşma"}</h2>
+                    <h2 data-user-content={title ? "true" : undefined} className="truncate font-medium text-zinc-100">{title || "Konuşma"}</h2>
                     {conversation.type === "GROUP" && conversation.description ? (
-                      <p className="mt-0.5 truncate text-[11px] text-zinc-600">
+                      <p data-user-content className="mt-0.5 truncate text-[11px] text-zinc-600">
                         {conversation.description}
                       </p>
                     ) : null}

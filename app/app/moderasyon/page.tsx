@@ -142,7 +142,7 @@ export default async function ModerationPage() {
         <div className="mt-5 space-y-2">
           {posts.map((post) => (
             <div key={post.id} className="flex items-center gap-3 rounded-[13px] bg-black/15 p-3">
-              <p className="line-clamp-1 flex-1 text-sm text-zinc-400">
+              <p data-user-content className="line-clamp-1 flex-1 text-sm text-zinc-400">
                 <strong className="text-zinc-200">{post.author.displayName}:</strong>{" "}
                 {post.content}
               </p>
@@ -185,7 +185,7 @@ export default async function ModerationPage() {
             {rooms.length ? rooms.map((room) => (
               <div key={room.id} className="flex items-center gap-3 rounded-[13px] bg-black/15 p-3">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-zinc-200">{room.title}</p>
+                  <p data-user-content className="truncate text-sm font-medium text-zinc-200">{room.title}</p>
                   <p className="text-xs text-zinc-600">{room.owner.displayName} · {room._count.participants}/{room.capacity}</p>
                 </div>
                 <form action={closeVoiceRoomAction}>
@@ -205,7 +205,7 @@ export default async function ModerationPage() {
                   <p className="text-xs font-semibold text-zinc-300">
                     {message.sender.displayName} · {message.sender.kalCode}
                   </p>
-                  <p className="mt-1 line-clamp-2 text-xs leading-5 text-zinc-500">{message.content}</p>
+                  <p data-user-content className="mt-1 line-clamp-2 text-xs leading-5 text-zinc-500">{message.content}</p>
                 </div>
                 <form action={removeMessageAction}>
                   <input type="hidden" name="messageId" value={message.id} />

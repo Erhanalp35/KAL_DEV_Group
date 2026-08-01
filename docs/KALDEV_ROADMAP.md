@@ -819,11 +819,16 @@ Durum: **Doğrulanıyor**
   eklendi.
 - [x] Tarih ay adları, sayaçlar, katılımcı ifadeleri ve kullanıcı/proje adı içeren
   bildirimler için dinamik çeviri kuralları oluşturuldu.
-- [x] Kayıt ve yeniden doğrulama istekleri seçili dili sunucuya iletiyor; doğrulama
-  e-postası konusu, HTML içeriği ve düz metin sürümü İngilizce veya Türkçe üretiliyor.
+- [x] Doğrulama e-postalarındaki Türkçe alternatif kaldırıldı; kayıt ve yeniden
+  doğrulama e-postalarının konusu, HTML içeriği ve düz metin sürümü yalnızca
+  İngilizce üretiliyor.
 - [x] Proje, eser, topluluk gönderisi, yorum ve mesaj gibi kullanıcı tarafından
   yazılan içerikler otomatik arayüz çevirisinden ayrıldı.
 - [x] `npm run check:i18n` kalite kapısı eklendi; sözlüğe alınmamış Türkçe arayüz
   metni bulunduğunda komut başarısız oluyor.
 - [x] Kaynak denetimi ve `npm run check:i18n` sonucu: 0 eksik metin.
+- [x] İkinci katman arayüz envanteri; Türkçe karakter içermeyen küçük etiketleri,
+  JSX özelliklerini, erişilebilirlik metinlerini, meta açıklamalarını, sayaçları ve
+  dinamik kullanıcı/proje adlarıyla birleşen sistem cümlelerini kapsayacak biçimde
+  genişletildi.
 - [x] `npm run check:i18n`, ESLint, TypeScript ve production build başarıyla geçti.

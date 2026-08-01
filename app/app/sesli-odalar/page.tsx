@@ -52,10 +52,10 @@ export default async function AppVoiceRoomsPage({
             return (
               <article key={room.id} className="rounded-[22px] border border-white/[0.075] bg-white/[0.03] p-5">
                 <div className="flex items-start justify-between gap-3">
-                  <div><h2 className="font-semibold text-zinc-100">{room.title}</h2><p className="mt-1 text-xs text-zinc-500">{room.owner.displayName} · {room.participants.length}/{room.capacity}</p></div>
+                  <div><h2 data-user-content className="font-semibold text-zinc-100">{room.title}</h2><p className="mt-1 text-xs text-zinc-500">{room.owner.displayName} · {room.participants.length}/{room.capacity}</p></div>
                   <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${room.privacy === "PUBLIC" ? "bg-emerald-500/10 text-emerald-300" : "bg-violet-500/10 text-violet-300"}`}>{room.privacy === "PUBLIC" ? <Radio size={16} /> : <Lock size={16} />}</span>
                 </div>
-                <p className="mt-4 min-h-10 text-sm leading-5 text-zinc-500">{room.description || "Bu oda için açıklama eklenmedi."}</p>
+                <p data-user-content={room.description ? "true" : undefined} className="mt-4 min-h-10 text-sm leading-5 text-zinc-500">{room.description || "Bu oda için açıklama eklenmedi."}</p>
                 <div className="mt-4 flex flex-wrap gap-2">{room.participants.slice(0, 6).map((participant) => <span key={participant.id} className="rounded-full bg-white/[0.05] px-2.5 py-1 text-[10px] text-zinc-400">{participant.user.displayName}</span>)}</div>
                 {joined ? (
                   <div className="mt-5">

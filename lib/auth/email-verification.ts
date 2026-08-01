@@ -1,6 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
 import { getPrisma } from "@/lib/prisma";
-import type { SiteLocale } from "@/lib/i18n/translations";
 
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 const RESEND_COOLDOWN_MS = 60 * 1000;
@@ -54,7 +53,6 @@ export async function isEmailVerificationCoolingDown(email: string) {
 export async function sendVerificationEmail(
   email: string,
   verificationUrl: string,
-  locale: SiteLocale = "en",
 ) {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
@@ -69,25 +67,14 @@ export async function sendVerificationEmail(
 
   let response: Response;
 
-  const copy =
-    locale === "tr"
-      ? {
-          subject: "KAL DEV e-posta adresini doğrula",
-          heading: "KAL DEV hesabını doğrula",
-          description:
-            "Hesabını kullanmaya başlamak için e-posta adresini doğrula.",
-          action: "E-posta Adresimi Doğrula",
-          note: "Bu bağlantı 24 saat geçerlidir. Bu hesabı sen oluşturmadıysan bu iletiyi yok sayabilirsin.",
-          plainText: "KAL DEV hesabını doğrulamak için bağlantıyı aç:",
-        }
-      : {
-          subject: "Verify your KAL DEV email address",
-          heading: "Verify your KAL DEV account",
-          description: "Verify your email address to start using your account.",
-          action: "Verify My Email Address",
-          note: "This link is valid for 24 hours. If you did not create this account, you can ignore this email.",
-          plainText: "Open this link to verify your KAL DEV account:",
-        };
+  const copy = {
+    subject: "Verify your KAL DEV email address",
+    heading: "Verify your KAL DEV account",
+    description: "Verify your email address to start using your account.",
+    action: "Verify My Email Address",
+    note: "This link is valid for 24 hours. If you did not create this account, you can ignore this email.",
+    plainText: "Open this link to verify your KAL DEV account:",
+  };
 
   try {
     response = await fetch("https://api.resend.com/emails", {

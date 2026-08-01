@@ -41,7 +41,7 @@ export default function PublicShowcaseGrid({ entries }: { entries: Entry[] }) {
               <h2 data-user-content className="mt-2 text-xl font-semibold text-[var(--kal-text)]">
                 {entry.title}
               </h2>
-              <p className="mt-2 line-clamp-2 text-sm leading-6 text-[var(--kal-muted)]">
+              <p data-user-content className="mt-2 line-clamp-2 text-sm leading-6 text-[var(--kal-muted)]">
                 {entry.summary}
               </p>
               <div className="mt-4 flex items-center gap-4 text-xs text-[var(--kal-muted)]">

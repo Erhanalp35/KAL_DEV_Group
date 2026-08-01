@@ -95,7 +95,7 @@ export default async function ShowcaseDetailPage({
                   <h1 data-user-content className="text-3xl font-bold tracking-[-0.04em] text-[var(--kal-text)] sm:text-5xl">
                     {entry.title}
                   </h1>
-                  <p className="mt-3 text-base leading-7 text-[var(--kal-muted)]">
+                  <p data-user-content className="mt-3 text-base leading-7 text-[var(--kal-muted)]">
                     {entry.summary}
                   </p>
                 </div>
@@ -141,7 +141,7 @@ export default async function ShowcaseDetailPage({
               <h2 className="text-xl font-semibold text-[var(--kal-text)]">
                 Eser Hakkında
               </h2>
-              <p className="mt-4 whitespace-pre-line text-sm leading-7 text-[var(--kal-muted)]">
+              <p data-user-content className="mt-4 whitespace-pre-line text-sm leading-7 text-[var(--kal-muted)]">
                 {entry.description}
               </p>
             </section>

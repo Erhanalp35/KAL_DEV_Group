@@ -24,7 +24,15 @@ type PreferencesContextValue = {
 };
 
 const PreferencesContext = createContext<PreferencesContextValue | null>(null);
-const TRANSLATABLE_ATTRIBUTES = ["aria-label", "alt", "placeholder", "title"];
+const TRANSLATABLE_ATTRIBUTES = [
+  "aria-description",
+  "aria-label",
+  "alt",
+  "content",
+  "data-tooltip",
+  "placeholder",
+  "title",
+];
 
 function updateElementLanguage(root: ParentNode, locale: SiteLocale) {
   if (locale === "tr") return;
