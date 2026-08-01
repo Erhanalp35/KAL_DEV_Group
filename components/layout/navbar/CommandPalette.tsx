@@ -247,7 +247,7 @@ export default function CommandPalette({
                       className="aspect-video h-11 rounded-[9px] object-cover"
                     />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold text-[var(--kal-text)]">
+                      <span data-user-content className="block truncate text-sm font-semibold text-[var(--kal-text)]">
                         {result.title}
                       </span>
                       <span className="mt-0.5 block truncate text-xs text-[var(--kal-muted)]">

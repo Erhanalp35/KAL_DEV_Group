@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "node --use-system-ca node_modules/next/dist/bin/next start",
     "lint": "eslint",
+    "check:i18n": "node scripts/audit-i18n.mjs --check",
     "typecheck": "tsc --noEmit",
     "postinstall": "prisma generate"
   },

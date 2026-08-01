@@ -38,7 +38,7 @@ export default function PublicShowcaseGrid({ entries }: { entries: Entry[] }) {
                 <Icon size={13} />
                 {entry.type === "GAME" ? "Oyun" : "Tasarım"}
               </span>
-              <h2 className="mt-2 text-xl font-semibold text-[var(--kal-text)]">
+              <h2 data-user-content className="mt-2 text-xl font-semibold text-[var(--kal-text)]">
                 {entry.title}
               </h2>
               <p className="mt-2 line-clamp-2 text-sm leading-6 text-[var(--kal-muted)]">

@@ -180,7 +180,7 @@ export default async function ConversationPage({
                   {message.deletedAt ? (
                     <p className="text-xs italic text-white/55">Bu mesaj silindi.</p>
                   ) : message.content ? (
-                    <p className="whitespace-pre-wrap text-sm leading-5">{message.content}</p>
+                    <p data-user-content className="whitespace-pre-wrap text-sm leading-5">{message.content}</p>
                   ) : null}
                 </div>
                 {!message.deletedAt && message.attachmentUrl ? (

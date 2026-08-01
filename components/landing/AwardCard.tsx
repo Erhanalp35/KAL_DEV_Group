@@ -146,10 +146,10 @@ export default function AwardCard({
         </div>
 
         <div className="px-1 pb-0.5 pt-4 sm:px-1.5">
-          <h3 className="text-xl font-bold tracking-[-0.025em] text-[var(--kal-text)] sm:text-[1.35rem]">
+          <h3 data-user-content className="text-xl font-bold tracking-[-0.025em] text-[var(--kal-text)] sm:text-[1.35rem]">
             {award.title}
           </h3>
-          <p className="mt-1.5 line-clamp-2 max-w-xl text-[13px] leading-5 text-[var(--kal-muted)]">
+          <p data-user-content className="mt-1.5 line-clamp-2 max-w-xl text-[13px] leading-5 text-[var(--kal-muted)]">
             {award.description}
           </p>
 

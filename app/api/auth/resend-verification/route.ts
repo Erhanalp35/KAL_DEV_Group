@@ -59,7 +59,8 @@ export async function POST(request: Request) {
       user.email,
       getPublicApplicationOrigin(request),
     );
-    await sendVerificationEmail(user.email, verificationUrl);
+    const locale = request.headers.get("x-kaldev-language") === "tr" ? "tr" : "en";
+    await sendVerificationEmail(user.email, verificationUrl, locale);
 
     return NextResponse.json({
       message: GENERIC_SUCCESS_MESSAGE,

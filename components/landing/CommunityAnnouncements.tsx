@@ -68,7 +68,7 @@ export default function CommunityAnnouncements({
                 </div>
               </div>
 
-              <p className="whitespace-pre-wrap px-5 pb-5 text-sm leading-7 text-[var(--kal-text-soft)]">
+              <p data-user-content className="whitespace-pre-wrap px-5 pb-5 text-sm leading-7 text-[var(--kal-text-soft)]">
                 {announcement.content}
               </p>
 

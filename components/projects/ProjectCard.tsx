@@ -54,12 +54,13 @@ export default function ProjectCard({
           </p>
         ) : null}
         <Link
+          data-user-content
           href={`/app/projeler/${project.slug}`}
           className="w-fit rounded-md text-lg font-semibold tracking-[-0.025em] text-zinc-100 transition-colors duration-200 hover:text-violet-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/65"
         >
           {project.title}
         </Link>
-        <p className="mt-2 line-clamp-2 min-h-10 text-sm leading-5 text-zinc-500">
+        <p data-user-content className="mt-2 line-clamp-2 min-h-10 text-sm leading-5 text-zinc-500">
           {project.shortDescription}
         </p>
 

@@ -92,7 +92,7 @@ export default async function ShowcaseDetailPage({
               </span>
               <div className="mt-4 flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
                 <div className="max-w-3xl">
-                  <h1 className="text-3xl font-bold tracking-[-0.04em] text-[var(--kal-text)] sm:text-5xl">
+                  <h1 data-user-content className="text-3xl font-bold tracking-[-0.04em] text-[var(--kal-text)] sm:text-5xl">
                     {entry.title}
                   </h1>
                   <p className="mt-3 text-base leading-7 text-[var(--kal-muted)]">
@@ -203,7 +203,7 @@ export default async function ShowcaseDetailPage({
                   <p className="text-sm font-semibold text-[var(--kal-text)]">
                     {comment.author.displayName}
                   </p>
-                  <p className="mt-2 text-sm leading-6 text-[var(--kal-muted)]">
+                  <p data-user-content className="mt-2 text-sm leading-6 text-[var(--kal-muted)]">
                     {comment.content}
                   </p>
                 </article>

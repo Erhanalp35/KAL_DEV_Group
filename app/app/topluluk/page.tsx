@@ -53,7 +53,7 @@ export default async function AppCommunityPage() {
                 <p className="text-xs text-zinc-600">@{post.author.username} · {post.createdAt.toLocaleDateString("tr-TR")}</p>
               </div>
             </div>
-            <p className="whitespace-pre-wrap px-5 pb-5 text-sm leading-7 text-zinc-300">{post.content}</p>
+            <p data-user-content className="whitespace-pre-wrap px-5 pb-5 text-sm leading-7 text-zinc-300">{post.content}</p>
             {post.imageUrl ? (
               <div className="relative aspect-[16/8] border-t border-white/[0.06]">
                 <Image src={post.imageUrl} alt="" fill unoptimized className="object-cover" />
@@ -69,4 +69,3 @@ export default async function AppCommunityPage() {
     </div>
   );
 }
-

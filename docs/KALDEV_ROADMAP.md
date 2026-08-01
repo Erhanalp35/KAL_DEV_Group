@@ -806,3 +806,24 @@ Durum: **Tamamlandı**
 - [x] Tarayıcıda İngilizce varsayılan, Türkçe geçişi, açık tema ve tercihlerin yenileme
   sonrasında korunması doğrulandı.
 - [x] ESLint, TypeScript ve production build kalite kapıları başarıyla geçti.
+
+## 2 Ağustos 2026 — Tam İngilizce arayüz denetimi
+
+Durum: **Doğrulanıyor**
+
+- [x] Landing, kimlik doğrulama, uygulama kabuğu, projeler, ekip, başvurular,
+  mesajlaşma, profil, moderasyon, tamamlanan eserler ve sesli oda arayüzlerindeki
+  sözlük dışı Türkçe metinler kaynak kodu genelinde tarandı.
+- [x] Form etiketleri, boş/yükleme/hata durumları, modal metinleri, erişilebilirlik
+  etiketleri, filtreler, bildirimler ve dinamik WebRTC uyarıları İngilizce sözlüğe
+  eklendi.
+- [x] Tarih ay adları, sayaçlar, katılımcı ifadeleri ve kullanıcı/proje adı içeren
+  bildirimler için dinamik çeviri kuralları oluşturuldu.
+- [x] Kayıt ve yeniden doğrulama istekleri seçili dili sunucuya iletiyor; doğrulama
+  e-postası konusu, HTML içeriği ve düz metin sürümü İngilizce veya Türkçe üretiliyor.
+- [x] Proje, eser, topluluk gönderisi, yorum ve mesaj gibi kullanıcı tarafından
+  yazılan içerikler otomatik arayüz çevirisinden ayrıldı.
+- [x] `npm run check:i18n` kalite kapısı eklendi; sözlüğe alınmamış Türkçe arayüz
+  metni bulunduğunda komut başarısız oluyor.
+- [x] Kaynak denetimi ve `npm run check:i18n` sonucu: 0 eksik metin.
+- [x] `npm run check:i18n`, ESLint, TypeScript ve production build başarıyla geçti.

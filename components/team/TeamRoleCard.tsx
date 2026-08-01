@@ -39,9 +39,9 @@ export default function TeamRoleCard({
             className="inline-flex max-w-full items-center gap-1.5 text-[11px] font-semibold text-violet-400 transition-colors hover:text-violet-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/65"
           >
             <Gamepad2 aria-hidden="true" size={13} className="shrink-0" />
-            <span className="truncate">{role.project.title}</span>
+            <span data-user-content className="truncate">{role.project.title}</span>
           </Link>
-          <h3 className="mt-2 text-lg font-semibold tracking-[-0.025em] text-zinc-100">
+          <h3 data-user-content className="mt-2 text-lg font-semibold tracking-[-0.025em] text-zinc-100">
             {role.title}
           </h3>
         </div>
@@ -51,7 +51,7 @@ export default function TeamRoleCard({
         />
       </div>
 
-      <p className="mt-3 line-clamp-3 text-sm leading-6 text-zinc-500">
+      <p data-user-content className="mt-3 line-clamp-3 text-sm leading-6 text-zinc-500">
         {role.description}
       </p>
 
@@ -129,4 +129,3 @@ function Meta({ label, value }: { label: string; value: string }) {
     </div>
   );
 }
-

@@ -38,7 +38,7 @@ export default function ProjectDetails({
 
           <div className="mt-5 flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
             <div className="max-w-3xl">
-              <h2 className="text-[clamp(2rem,5vw,3.6rem)] font-bold leading-[1.04] tracking-[-0.05em] text-white">
+              <h2 data-user-content className="text-[clamp(2rem,5vw,3.6rem)] font-bold leading-[1.04] tracking-[-0.05em] text-white">
                 {project.title}
               </h2>
               <p className="mt-4 text-sm leading-6 text-zinc-400 sm:text-base">
@@ -88,7 +88,7 @@ export default function ProjectDetails({
           <h3 className="mt-2 text-xl font-semibold tracking-[-0.03em] text-zinc-100">
             Projenin hikâyesi ve hedefi
           </h3>
-          <div className="mt-5 whitespace-pre-wrap text-sm leading-7 text-zinc-400">
+          <div data-user-content className="mt-5 whitespace-pre-wrap text-sm leading-7 text-zinc-400">
             {project.description}
           </div>
         </section>
